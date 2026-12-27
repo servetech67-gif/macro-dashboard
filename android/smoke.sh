@@ -64,12 +64,14 @@ adb logcat -c
 start
 wait_for "오프라인 화면" 60 ui_has "투자 권유가 아니다"
 # 에뮬레이터 자체의 연결이 가끔 살아나지 않으므로, 기기가 온라인이 된 뒤부터 앱을 본다
-device_online() { adb shell ping -c1 -W3 servetech67-gif.github.io; }
+device_online() { adb shell ping -c1 -W3 servetech67-gif.github.io || adb logcat -d | grep -q 'MacroMonitor: 온라인 화면 저장'; }
 for try in 1 2 3; do
-  adb shell cmd connectivity airplane-mode disable
-  for ((i = 0; i < 15; i++)); do device_online > /dev/null 2>&1 && break 2; sleep 2; done
-  echo "에뮬레이터 연결 재시도 $try"
-  adb shell cmd connectivity airplane-mode enable; sleep 3
+  if ((try > 1)); then
+    echo "에뮬레이터 연결 재시도 $try"
+    adb shell cmd connectivity airplane-mode enable; sleep 3
+  fi
+  adb shell cmd connectivity airplane-mode disable # 끝까지 안 살아나도 비행기 모드를 켠 채로 두지 않는다
+  for ((i = 0; i < 20; i++)); do device_online > /dev/null 2>&1 && break 2; sleep 2; done
 done
 wait_for "연결 복구 뒤 자동 새로고침" 90 bash -c "adb logcat -d | grep -q 'MacroMonitor: 온라인 화면 저장' "
 
