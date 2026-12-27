@@ -17,7 +17,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .wrap{max-width:880px;margin:auto;padding:0 16px}[data-view=wide] .wrap{max-width:1500px}
 header{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line);padding:12px 0 10px}
 .r1,.r2{display:flex;align-items:center;gap:8px}.r1{flex-wrap:wrap}.r1>div:first-child{margin-right:auto;flex:none}.r2{margin-top:10px}
-h1{font-size:22px;margin:0;line-height:1.2;white-space:nowrap}.ver{font-size:11px;color:var(--sub)}#when{display:flex;flex-direction:column;line-height:1.35;white-space:nowrap}@media(max-width:560px){h1{font-size:clamp(17px,5.4vw,22px)}#when{flex-basis:100%;flex-direction:row;justify-content:flex-end;gap:4px}}
+h1{font-size:22px;margin:0;line-height:1.2;white-space:nowrap}.ver{font-size:11px;color:var(--sub);white-space:nowrap}.ver b{font-weight:600;color:var(--ink)}#when{display:flex;flex-direction:column;line-height:1.35;white-space:nowrap}@media(max-width:560px){h1{font-size:clamp(17px,5.4vw,22px)}#when{flex-basis:100%;flex-direction:row;justify-content:flex-end;gap:4px}}
 .ib{width:38px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card);position:relative;padding:0}
 .ib[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .seg{display:flex;gap:4px;margin-right:6px}
@@ -46,7 +46,7 @@ h2{font-size:18px;margin:24px 0 8px}h3{font-size:15px;margin:16px 0 8px}.cnt{fon
 [data-view=list] .grid{grid-template-columns:1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 [data-view=list] .card{flex-direction:row;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 46px 7px 12px;background:none}[data-view=list] .card:first-child{border-top:0}
 [data-view=list] .hd{margin-right:auto;min-width:0}[data-view=list] .hit{font-size:14px;font-weight:400}[data-view=list] .v{font-size:15px}[data-view=list] :is(.src,.dt,.c i){display:none}[data-view=list] .c{min-width:78px;text-align:right}[data-view=list] .bell{bottom:auto;top:50%;margin-top:-16px}
-footer{padding:26px 0;color:var(--sub);font-size:13px}footer small{display:block;font-size:11px}.none{color:var(--sub)}
+footer{padding:26px 0;color:var(--sub);font-size:13px}footer small{display:block;font-size:11px}#by{margin-top:10px;white-space:nowrap}.none{color:var(--sub)}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--page);color:var(--ink);padding:0;width:min(780px,96vw);max-height:calc(var(--H,100vh)*.94)}dialog:focus{outline:0}dialog::backdrop{background:#000a}
 #cmp{width:min(1080px,98vw)}.in{padding:16px 18px 20px}
 .dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dh h2{margin:0;font-size:19px}.dh .x{margin-left:auto}
@@ -85,7 +85,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--page);co
 <div class="r2"><div class="search"><input id="q" type="search" placeholder="지표 찾기" aria-label="지표 찾기"></div><div id="flags" style="display:flex;gap:5px" role="group" aria-label="나라 고르기"></div></div>
 </div></header>
 <main class="wrap"><div class="tick" id="tick" aria-label="최근에 값이 바뀐 지표"></div><div id="body"></div><p class="none" id="nohit" hidden>보여 줄 지표가 없습니다.</p>
-<footer><small>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</small>출처: FRED, 미 재무부, 한국은행 ECOS, IMF, 일본 재무성, 독일 연방은행, 프랑스 중앙은행, 중국 국가통계국(www.stats.gov.cn), 중국 재정부, BIS, 일부 과거 값 Yahoo Finance. 감시 자료이며 투자 권유가 아니다.<span id="localsrc"></span><button id="lock" class="b" type="button" hidden>이 기기에서 비밀번호 지우기</button></footer></main>
+<footer><small>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</small>출처: FRED, 미 재무부, 한국은행 ECOS, IMF, 일본 재무성, 독일 연방은행, 프랑스 중앙은행, 중국 국가통계국(www.stats.gov.cn), 중국 재정부, BIS, 일부 과거 값 Yahoo Finance. 감시 자료이며 투자 권유가 아니다.<span id="localsrc"></span><button id="lock" class="b" type="button" hidden>이 기기에서 비밀번호 지우기</button><small id="by">만든 사람 강둥 · © 2026</small></footer></main>
 <button id="fab" type="button">AI분석</button><dialog id="ai" aria-label="AI 분석"></dialog><dialog id="dlg"></dialog><dialog id="cmp"></dialog>
 <script id="data" type="application/json">__DATA__</script>
 <script>if(location.protocol==='file:')document.write('<script src="data/manual.local.js"><\/script>')</script>
@@ -130,7 +130,7 @@ const tag=c=>el('span','tag '+(c.tag?'':c.code||''),c.tag||FLAG[c.code]||'국제
 /* ---- 머리 ---- */
 if(D.failed||Date.now()-D.ts>48*36e5){$('#stale').style.display='block';$('#stale').textContent='갱신 실패 — 마지막 정상 갱신: '+D.updated+' KST'}
 else if(D.missing.length){$('#stale').style.display='block';$('#stale').textContent='일부 지표 갱신 실패 ('+D.missing.length+'개): '+D.missing.slice(0,5).join(', ')+(D.missing.length>5?' 외':'')}
-$('#ver').textContent='버전 '+VERSION;
+$('#ver').append('by ',el('b','','강둥'),' · v'+VERSION);
 const aiLast=Object.values(D.ai||{}).filter(a=>a.headline).map(a=>a.time).sort().pop(),whenText=()=>$('#when').replaceChildren(el('span','','지표 갱신 '+D.updated),el('span','','/ AI분석 '+(aiLast?aiLast.slice(0,16).replace('T',' '):'없음')));whenText();
 $('.search').prepend(icon('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14','M16 16l4.5 4.5'));
 $('#alarm').append(BELL());$('#reload').append(icon('M20 11a8 8 0 1 0-2.3 6','M20 5v6h-6'));

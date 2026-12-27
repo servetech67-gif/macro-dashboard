@@ -6,11 +6,12 @@
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1424;color:#e8eefb;font:16px/1.5 system-ui,"Malgun Gothic",sans-serif}
 form{width:min(320px,calc(100vw - 48px));display:grid;gap:12px}form[hidden]{display:none}
+header{margin-bottom:12px;white-space:nowrap;font-size:13px;color:#a3b3cf}h1{margin:0;font-size:24px;line-height:1.25;color:#e8eefb}header b{font-weight:600;color:#e8eefb}
 input,button{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #2a3a5c;background:#13203a;color:inherit;min-width:0}
 button{background:#338ced;border-color:#338ced;color:#fff;font-weight:600}button:disabled{opacity:.6}
 input:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:2px}p{margin:0;color:#ff7b7b;min-height:1.5em;font-size:14px}
 </style></head><body>
-<form id="f" hidden><label for="p">비밀번호</label><input name="username" value="macro" autocomplete="username" hidden>
+<form id="f" hidden><header><h1>거시경제 모니터링</h1><div>by <b>강둥</b></div></header><label for="p">비밀번호</label><input name="username" value="macro" autocomplete="username" hidden>
 <input id="p" type="password" autocomplete="current-password" required><button id="b">열기</button><p id="m" role="alert"></p></form>
 <noscript>자바스크립트를 켜야 볼 수 있습니다.</noscript>
 <script id="blob" type="text/plain">__BLOB__</script>
