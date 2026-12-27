@@ -1,0 +1,92 @@
+name: 매일 갱신
+
+on:
+  schedule: # UTC. 예약 실행은 GitHub 사정으로 늦을 수 있다. 어느 실행이든 밀린 AI 분석을 함께 채운다.
+    # 어느 실행이든 지표를 먼저 새로 받고 AI 분석으로 넘어간다. 휴장일은 ai.py가 거른다(holidays.json)
+    - cron: "0 23 * * *" # KST 08:00 매일 지표
+    - cron: "0 5 * * *" # KST 14:00 매일 지표
+    - cron: "20 10 * * *" # KST 19:20 매일 지표
+    - cron: "40 17 * * 1-5" # KST 화~토 02:40 지표 + 유럽 AI 분석
+    - cron: "10 5 * * 2-6" # KST 화~토 14:10 지표 + 미국 AI 분석
+    - cron: "20 5 * * 2-6" # KST 화~토 14:20 지표 + 종합 AI 분석
+    - cron: "30 10 * * 1-5" # KST 월~금 19:30 지표 + 한국·일본 AI 분석
+    - cron: "40 10 * * 1-5" # KST 월~금 19:40 지표 + 중국 AI 분석
+  workflow_dispatch:
+    inputs:
+      scopes:
+        description: "지금 만들 AI 분석 (예: ALL US KR JP EU CN). 비우면 밀린 것만"
+        default: ""
+      test_failure:
+        description: "실패 시험 (잘못된 키로 실행)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  issues: write # 요금·크레딧 알림(이슈를 만들면 GitHub가 소유자에게 메일을 보낸다)
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q "cryptography==51.0.1" "anthropic>=2,<3"
+      - name: 저장된 자료 열기 # 비밀번호가 없거나 다르면 여기서 멈춘다. 웹에는 직전 화면이 그대로 남고 앱이 갱신 지연을 알린다
+        run: bash ci.sh open
+        env:
+          WEB_PASSWORD: ${{ secrets.WEB_PASSWORD }}
+      - name: 지표 갱신
+        id: update
+        continue-on-error: true # 실패 표시가 붙은 화면도 커밋·배포한 뒤 마지막 단계에서 실패로 끝낸다
+        run: python update.py
+        env:
+          FRED_API_KEY: ${{ inputs.test_failure && 'invalid' || secrets.FRED_API_KEY }}
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          BDF_API_KEY: ${{ secrets.BDF_API_KEY }}
+      - name: AI 분석
+        id: ai
+        continue-on-error: true
+        run: python ai.py $SCOPES
+        env:
+          SCOPES: ${{ inputs.scopes }}
+          ANTHROPIC_API_KEY: ${{ inputs.test_failure && 'invalid' || secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          AI_BUDGET: ${{ secrets.AI_BUDGET }} # 충전액·알림 기준. PC에서 python ai.py --budget으로 넣는다
+          AI_COST_KEY: ${{ secrets.AI_COST_KEY }} # data/ai_usage.enc를 여닫는 키
+      - name: 잠가서 저장 # 원본은 올리지 않는다. site/와 state 브랜치에는 암호화한 파일만 있다
+        run: bash ci.sh close
+        env:
+          WEB_PASSWORD: ${{ secrets.WEB_PASSWORD }}
+      - name: 활동 기록
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 60일 동안 활동이 없으면 예약 실행이 꺼지므로 바뀐 것이 없어도 커밋을 남긴다
+          git commit --allow-empty -m "$LABEL $(TZ=Asia/Seoul date +%F)"
+          git pull --rebase
+          git push
+        env:
+          LABEL: ${{ steps.update.outcome == 'success' && steps.ai.outcome == 'success' && '자동 갱신' || '갱신 실패' }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: 실패 알림 (작업을 실패로 끝내 GitHub 메일을 보낸다)
+        if: steps.update.outcome == 'failure' || steps.ai.outcome == 'failure'
+        run: |
+          echo "::error::지표 갱신 ${{ steps.update.outcome }}, AI 분석 ${{ steps.ai.outcome }}. 화면에는 마지막 정상 자료가 표시됩니다."
+          exit 1

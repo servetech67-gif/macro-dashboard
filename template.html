@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#0b1424">
+<title>거시경제 모니터링</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--page:#0b1424;--card:#13203a;--card2:#1a2a49;--line:#2a3b5e;--ink:#eaf0fb;--sub:#a3b3cf;--up:#ff6f6f;--down:#69a9ff;--accent:#338ced;--bad:#c62828;--bell:#f2b84b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--down)}[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#stale{display:none;padding:10px 16px;background:var(--bad);color:#fff;font-weight:700;text-align:center}
+.wrap{max-width:880px;margin:auto;padding:0 16px}[data-view=wide] .wrap{max-width:1500px}
+header{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line);padding:12px 0 10px}
+.r1,.r2{display:flex;align-items:center;gap:8px}.r1>div:first-child{margin-right:auto}.r2{margin-top:10px}
+h1{font-size:22px;margin:0;line-height:1.2}.ver{font-size:11px;color:var(--sub)}#when{display:flex;flex-direction:column;line-height:1.35;white-space:nowrap}@media(max-width:560px){.r1{flex-wrap:wrap}#when{flex-basis:100%;flex-direction:row;justify-content:flex-end;gap:4px}}
+.ib{width:38px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card);position:relative;padding:0}
+.ib[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg{display:flex;gap:4px;margin-right:6px}
+.badge{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;min-width:16px;border-radius:8px;padding:0 4px}
+.search{flex:1;min-width:0;position:relative}.search svg{position:absolute;left:10px;top:9px;color:var(--sub)}
+.search input{width:100%;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 10px 0 35px}
+.flag{width:42px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:grid;place-items:center;padding:0}
+.flag img{width:27px;height:18px;border-radius:2px;display:block}.flag[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}[data-nation] .flag[aria-pressed=false] img{opacity:.45}
+h3{scroll-margin-top:125px}[data-nation] .own>h2{display:none}[data-nation] .own h3{font-size:18px;margin:24px 0 8px}
+.tick{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.tk{flex:none;min-width:122px;max-width:190px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 11px;text-align:left}
+.tk div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk .n{font-size:12px;color:var(--sub)}.tk b{font-size:15px}.tk small{color:var(--sub);margin-left:3px}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--sub)}
+h2{font-size:18px;margin:24px 0 8px}h3{font-size:15px;margin:16px 0 8px}.cnt{font-size:12px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:2px 9px;margin-left:8px;vertical-align:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}[data-view=wide] .grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.card{position:relative;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;display:flex;flex-direction:column}
+.card:hover{background:var(--card2)}.card.wait{border-style:dashed;background:none}
+.hit{border:0;background:none;padding:0;text-align:left;font-weight:700;font-size:15px;min-width:0}.hit::after{content:"";position:absolute;inset:0;border-radius:12px}.hit:focus-visible{outline:0}.hit:focus-visible::after{outline:2px solid var(--accent)}
+.hd{display:flex;gap:7px;align-items:baseline}.tag{flex:none;font-size:11px;line-height:17px;border-radius:5px;padding:0 6px;color:#fff;background:#4a5a7a}
+.tag.new{background:#b8860b}.tag.need{background:#c62828}.sub2{font-size:12px;color:var(--ink);margin-top:2px}.pn{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin-bottom:10px}.pn h4{margin:0;font-size:15px}.pn3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pn3 div{background:var(--card2);border-radius:9px;padding:7px 11px;min-width:0}.pn3 i{display:block;font-style:normal;font-size:12px;color:var(--sub)}.pn3 b{font-size:20px}.pn3 small{color:var(--sub);margin-left:3px;white-space:nowrap}.pn .bar+.meta{margin-top:4px}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}.pn details{margin-top:9px}.pn summary{cursor:pointer;list-style:none;font-weight:700;font-size:13px}.pn summary::-webkit-details-marker{display:none}.pn summary::before{content:'▸ '}.pn details[open] summary::before{content:'▾ '}.pn ul{margin:8px 0;padding-left:18px;font-size:13px;color:var(--sub)}.dd{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;font-size:13px;margin:0 0 10px}.dd b{color:var(--bell)}
+.tag.US{background:#2458a8}.tag.KR{background:#a83244}.tag.JP{background:#7a4a9c}.tag.EU{background:#1d7a68}.tag.CN{background:#b0492a}
+.src{font-size:11px;color:var(--sub);margin-top:2px}.v{font-size:27px;font-weight:700;line-height:1.35;white-space:nowrap}.v small{font-size:13px;font-weight:400;color:var(--sub);margin-left:4px}.wait .v{font-size:18px;color:var(--sub);font-weight:400}
+.c{font-size:13px}.c i{font-style:normal;color:var(--sub)}.c b{white-space:nowrap}.c b.flat{white-space:normal}.dt{font-size:11px;color:var(--sub);margin-top:4px;padding-right:32px}.err{color:var(--up)}
+.bell{position:absolute;right:8px;bottom:8px;width:32px;height:32px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:#7487ab;z-index:1}.bell[aria-pressed=true]{color:var(--bell)}.bell[aria-pressed=true] path:first-child{fill:currentColor}.bell:hover{background:var(--line)}
+.sp{display:none;width:100%;height:46px;margin-top:6px}[data-view=wide] .sp{display:block}
+[data-view=list] .grid{grid-template-columns:1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+[data-view=list] .card{flex-direction:row;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 46px 7px 12px;background:none}[data-view=list] .card:first-child{border-top:0}
+[data-view=list] .hd{margin-right:auto;min-width:0}[data-view=list] .hit{font-size:14px;font-weight:400}[data-view=list] .v{font-size:15px}[data-view=list] :is(.src,.dt,.c i){display:none}[data-view=list] .c{min-width:78px;text-align:right}[data-view=list] .bell{bottom:auto;top:50%;margin-top:-16px}
+footer{padding:26px 0;color:var(--sub);font-size:13px}footer small{display:block;font-size:11px}.none{color:var(--sub)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--page);color:var(--ink);padding:0;width:min(780px,96vw);max-height:94vh}dialog:focus{outline:0}dialog::backdrop{background:#000a}
+#cmp{width:min(1080px,98vw)}.in{padding:16px 18px 20px}
+.dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dh h2{margin:0;font-size:19px}.dh .x{margin-left:auto}
+.b{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 11px;white-space:nowrap}.b:hover{background:var(--card2)}.b[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.q{width:26px;height:26px;border-radius:50%;padding:0}.help{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 13px;margin:10px 0 0;font-size:13px}
+.big{display:flex;gap:12px;align-items:baseline;margin-top:10px;flex-wrap:wrap}.big .v{font-size:32px}.meta{font-size:12px;color:var(--sub)}
+.plot{position:relative;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}.plot svg{display:block;width:100%}.plot text{font:12px "Malgun Gothic",sans-serif;fill:var(--sub)}
+.tip{position:absolute;top:12px;pointer-events:none;background:#0b1424f2;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;white-space:nowrap;display:none;z-index:2}.tip b{font-size:13px}.key{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.top2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.when{font-size:13px;white-space:nowrap}.out{display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid var(--line);border-radius:6px;background:var(--card);text-decoration:none;margin-left:4px}.empty{min-height:170px;display:grid;place-items:center;color:var(--sub);text-align:center}.b:disabled{opacity:.45;cursor:default}
+.box{border:1px solid var(--line);border-radius:12px;margin-top:12px;padding:0 12px}.box[open]{padding-bottom:12px}.box summary{list-style:none;cursor:pointer;padding:10px 0;display:flex;gap:8px;align-items:baseline}.box summary::-webkit-details-marker{display:none}.box summary::before{content:'▶';font-size:11px}.box[open] summary::before{content:'▼'}.box summary span{color:var(--sub);font-size:12px}.box .row{margin-top:0}.lock{margin:8px 0 0;padding:7px 11px;border-radius:8px;background:#3a2f12;color:#ffd98a;font-size:13px}
+.tw{margin-top:12px;max-height:270px;overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{position:sticky;top:0;background:var(--card2);font-size:12px;color:var(--sub)}td,th{padding:6px 14px;text-align:right}td:first-child,th:first-child{text-align:left}tr+tr td{border-top:1px solid var(--line)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.zb{margin:4px 4px 0;flex-wrap:nowrap}.zb .meta{margin-right:auto;min-width:0}.zb .b{padding:3px 10px;font-size:12px}
+.row input[type=search],.row select,.row input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 10px}.row input[type=search]{flex:1;min-width:150px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:6px;max-height:172px;overflow:auto;margin-top:8px;padding:2px}
+.pick label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:6px 10px;cursor:pointer}.pick label:has(:checked){border-color:var(--accent);background:var(--card2)}.pick label:has(:disabled){opacity:.5;cursor:default}.pick input{accent-color:var(--accent);width:16px;height:16px;flex:none}.pick small{display:block;color:var(--sub);font-size:11px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:33px}.chip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;background:var(--card);padding:4px 5px 4px 11px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}.chip.drag{background:var(--accent);opacity:.9;cursor:grabbing}.dot{width:10px;height:10px;border-radius:50%;flex:none}.chip button{border:0;background:none;width:22px;height:22px;border-radius:50%;padding:0;color:var(--sub)}.chip button:hover{background:var(--line);color:var(--ink)}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.side h4{margin:2px 4px 4px;font-size:13px}
+#fab{position:fixed;right:max(16px,calc(50vw - 424px));bottom:18px;z-index:6;border:1px solid #6db1ff;background:var(--accent);color:#fff;font-weight:700;border-radius:99px;padding:11px 18px;box-shadow:0 4px 16px #0009}[data-view=wide] #fab{right:20px}footer{padding-bottom:84px!important}
+.sc{display:grid;gap:8px;margin-top:12px}.sc>div{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;background:var(--card);position:relative;padding:10px 48px 10px 14px}.sc>div:hover{background:var(--card2)}.sc .bell{bottom:auto;top:50%;margin-top:-16px}.sc small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+#ai{width:min(900px,100vw);max-width:100vw;height:94vh}#ai .in{padding-top:0}.ah{position:sticky;top:0;z-index:3;background:var(--page);padding-top:14px;border-bottom:1px solid var(--line)}.ah h2{margin:0;font-size:21px}.tabs{display:flex;gap:4px;margin-top:10px}.tabs button{flex:1;border:0;border-bottom:3px solid transparent;background:none;padding:8px 2px;color:var(--sub);font-weight:700}.tabs [aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+.ab{line-height:1.65}.ab h3{font-size:1.1em;margin:20px 0 6px;scroll-margin-top:150px}.ab p{margin:6px 0}.ab small,.ab .s{font-size:.84em;color:var(--sub)}.ab .bx{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin-top:10px}.ab .bx h3{margin:0 0 4px}.ab .hl{font-size:1.35em;font-weight:700;line-height:1.4;margin:18px 0 8px}.ab .sum{border-left:4px solid var(--accent);background:var(--card2)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.g3>div{background:var(--card2);border-radius:10px;padding:8px 11px;min-width:0}.g3 b{font-size:1.6em;line-height:1.2;margin-right:6px}.g3 .bar,.hs .bar{height:6px;margin-top:6px}
+.rf{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rf button{border:1px solid var(--line);border-radius:99px;background:var(--page);padding:2px 10px;font-size:.84em}.rf button:hover{background:var(--line)}.rf button span{color:var(--sub);margin-left:5px}
+.st{flex:none;display:inline-block;border-radius:5px;padding:0 7px;font-size:.8em;line-height:1.6;color:#fff;background:#4a5a7a}.st.bad{background:#a83244}.st.mid{background:#8a6410}.st.good{background:#1d7a68}.ln{display:flex;gap:9px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}.ln:first-of-type{border-top:0}.ln>div{min-width:0;flex:1}.ln .s{display:block}.ln button{border:0;background:none;padding:0;font-weight:700;text-align:left}.ln button:hover{text-decoration:underline}
+.ig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.ig .bx{margin:0;display:flex;flex-direction:column}.ig .v{font-size:1.6em}.ig .go{margin-top:auto;align-self:flex-start;border:0;background:none;padding:8px 0 0;color:var(--down);font-weight:700}.ig .pos{position:relative;height:5px;border-radius:3px;background:var(--line);margin:5px 0}.ig .pos i{position:absolute;top:-3px;width:4px;height:11px;border-radius:2px;background:var(--ink)}
+.hs .tp{display:flex;gap:8px;align-items:flex-start}.hs .tp>div:first-child{flex:1;min-width:0}.hs .tot{font-size:2em;font-weight:700;line-height:1.1;color:var(--down)}.hs .pt{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;margin-top:8px}.hs .pt span{border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:.84em}.hs .tw{max-height:none;margin-top:10px}.hs td,.hs th{padding:5px 8px;font-size:.84em}.smp{background:#3a2f12;color:#ffd98a;border-radius:9px;padding:8px 12px;margin-top:10px;font-weight:700}.miss{border:1px solid var(--up);color:var(--up);border-radius:9px;padding:8px 12px;margin-top:10px;font-weight:700}
+@media(max-width:560px){#ai{height:100vh;max-height:100vh;border-radius:0}.ig{grid-template-columns:1fr}.g3{gap:5px}.g3>div{padding:7px 8px}.tabs button{font-size:13px}.ah h2{font-size:18px}.hs .tw td:nth-child(5),.hs .tw th:nth-child(5){display:none}.pn3{gap:6px}.pn3 div{padding:6px 8px}.pn3 b{font-size:17px}.pn3 small{display:block;margin:0;font-size:11px}.pn td,.pn th{padding:5px 6px;font-size:12px}.wrap{padding:0 10px}h1{font-size:18px}.ib{width:33px;height:33px}.seg{gap:3px;margin-right:2px}.r1{gap:5px}.flag{width:35px}.flag img{width:23px;height:15px}.r2{gap:5px}.card{padding:10px 11px}.hd{flex-wrap:wrap;gap:4px 6px}.hit{font-size:14px}.v{font-size:21px}[data-view=wide] .grid{grid-template-columns:1fr}[data-view=list] .hd{flex-wrap:nowrap}.in{padding:12px}.pick{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body data-view="card">
+<div id="stale" role="alert"></div>
+<header><div class="wrap">
+<div class="r1"><div><h1>거시경제 모니터링</h1><div class="ver" id="ver"></div></div>
+<div class="seg" id="view" role="group" aria-label="보기 전환"></div>
+<button class="ib" id="alarm" title="알림" aria-label="알림"></button><button class="ib" id="reload" title="가장 최근 자료 다시 불러오기" aria-label="새로고침"></button><div class="ver" id="when" role="status"></div></div>
+<div class="r2"><div class="search"><input id="q" type="search" placeholder="지표 찾기" aria-label="지표 찾기"></div><div id="flags" style="display:flex;gap:5px" role="group" aria-label="나라 고르기"></div></div>
+</div></header>
+<main class="wrap"><div class="tick" id="tick" aria-label="최근에 값이 바뀐 지표"></div><div id="body"></div><p class="none" id="nohit" hidden>보여 줄 지표가 없습니다.</p>
+<footer><small>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</small>출처: FRED, 미 재무부, 한국은행 ECOS, IMF, 일본 재무성, 독일 연방은행, 프랑스 중앙은행, 중국 국가통계국(www.stats.gov.cn), 중국 재정부, BIS, 일부 과거 값 Yahoo Finance. 감시 자료이며 투자 권유가 아니다.<span id="localsrc"></span><button id="lock" class="b" type="button" hidden>이 기기에서 비밀번호 지우기</button></footer></main>
+<button id="fab" type="button">AI분석</button><dialog id="ai" aria-label="AI 분석"></dialog><dialog id="dlg"></dialog><dialog id="cmp"></dialog>
+<script id="data" type="application/json">__DATA__</script>
+<script>if(location.protocol==='file:')document.write('<script src="data/manual.local.js"><\/script>')</script>
+<script>
+'use strict';
+const VERSION='2.0';
+// 요금은 이 PC에서 연 화면에만 보인다(웹에는 이 파일이 없다)
+if(location.protocol==='file:'){const e=document.createElement('script');e.src='data/cost.local.js';document.head.append(e)}
+const D=JSON.parse(document.getElementById('data').textContent),$=s=>document.querySelector(s),DAY=864e5;
+// 직접 입력한 값(TrendForce, ICI)은 이 PC에서 연 화면에만 끼워 넣는다. index.html과 웹·앱·AI 분석에는 없다
+for(const m of window.mmManual?.cards||[]){const g=D.sections.find(s=>s.name===m.sec)?.groups.find(g=>g.name===m.grp);if(g){const i=g.cards.findIndex(c=>c.name===m.after);g.cards.splice(i<0?g.cards.length:i+1,0,m.card)}}
+if(window.mmManual){D.missing.push(...mmManual.bad);$('#localsrc').textContent=' 이 PC에서만 보이는 직접 입력 값: TrendForce, ICI.'}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f,t)=>{const b=el('button',c,x);b.type='button';b.onclick=f;if(t){b.title=t;b.setAttribute('aria-label',t)}return b};
+const NS='http://www.w3.org/2000/svg',sv=(p,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.append(e);return e};
+const icon=(...d)=>{const s=sv(null,'svg',{viewBox:'0 0 24 24',class:'i','aria-hidden':'true'});d.forEach(p=>sv(s,'path',{d:p}));return s};
+const BELL=()=>icon('M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z','M10 20.5a2.2 2.2 0 0 0 4 0');
+const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('mm.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mm.'+k,JSON.stringify(v))}catch{}}};
+const num=(v,d)=>{const s=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return(v<0&&/[1-9]/.test(s)?'−':'')+s};
+const iso=n=>new Date(n*DAY).toISOString().slice(0,10),toDay=s=>Date.parse(s)/DAY;
+const per=(n,f)=>{const s=iso(n);return f==='Q'?s.slice(0,4)+' Q'+Math.ceil(+s.slice(5,7)/3):f==='M'?s.slice(0,7):s};
+// 원자재와 가상자산은 전체와 미국에서만 보인다. 검색할 때는 어느 나라를 골라도 찾을 수 있다
+const inNation=(c,q)=>!nation||c.code===nation||(nation==='US'||q)&&['원자재','가상자산'].includes(c.sec);
+const FLAG={US:'미국',KR:'한국',JP:'일본',EU:'유로',CN:'중국'};
+const every=D.sections.flatMap(s=>s.groups.flatMap(g=>g.cards.map(c=>Object.assign(c,{sec:s.name,grp:g.name})))),all=every.filter(c=>!c.pending),byKey=new Map(all.map(c=>[c.key,c]));
+// 과거 자료: index.html에는 최근 1년만 있고 나머지는 필요할 때 data/view/*.js를 불러와 앞에 잇는다
+function mm(k,p){const c=byKey.get(k),f=c.pts[0][0];c.pts=[...p.filter(q=>q[0]<f),...c.pts];c.total=c.pts.length;c.from=c.pts[0][0];c.more=null}
+const load=c=>c.ld??=!c.more?Promise.resolve():new Promise(ok=>{const e=el('script');if(window.mmVault){const end=bad=>{if(bad){c.fail=true;c.more=null;c.total=c.pts.length;c.from=c.pts[0][0]}ok()};mmVault.view(c.more+'?'+D.ts).then(t=>{e.textContent=t;document.head.append(e);e.remove();end(c.more)},()=>end(true));return}e.src=c.more+'?'+D.ts;e.onload=e.onerror=()=>{e.remove();if(c.more){c.more=null;c.fail=true;c.total=c.pts.length;c.from=c.pts[0][0]}ok()};document.head.append(e)});
+const full=c=>(FLAG[c.sec==='유럽'?'EU':c.code]&&['미국','한국','일본','중국'].includes(c.sec)&&!c.name.includes(c.sec)?c.sec+' ':'')+c.name;
+const via=c=>c.src+(c.manual?' (직접 입력)':c.ecos?.length||c.site?'':' · FRED');
+const when=c=>dated(c)+(c.market||c.manual||!c.rel&&c.kind!=='step'?'':c.note?' · '+c.note.slice(11):' · '+c.date+' 분');
+// 변화 표시: 단위가 %면 %p, 0 이하가 나오는 지표는 증감폭, 나머지는 증감률(%)
+const pctUnit=c=>({pp:'%p',pct:'%',abs:c.unit})[c.mode],versus=c=>c.market?'전일 대비':'직전 대비';
+const move1=(c,a,b)=>c.mode==='pct'?a>0&&b>0?(a/b-1)*100:null:a-b,lastMove=c=>c.kind==='step'?c.chg:c.pts.length<2?null:move1(c,c.pts[c.pts.length-1][1],c.pts[c.pts.length-2][1]);
+const dated=c=>c.day?c.day:c.market?'시세일 '+c.date:c.kind==='step'&&c.note?'적용일 '+c.note.slice(0,10):c.rel||c.manual?'발표일 '+(c.rel||c.date):'기준 '+c.date;
+const delta=(c,v)=>{if(v===null)return el('b','flat','—');const d=c.mode==='pct'?2:c.dec,t=num(Math.abs(v),d),z=!/[1-9]/.test(t);return el('b',z?'flat':v>0?'up':'down',(z?'— ':v>0?'▲':'▼')+t+pctUnit(c))};
+const chg=c=>{const e=el('div','c');if(c.err){e.append(el('b','flat','마지막 값 '+num(c.value,c.dec)+c.unit+' · '+c.date));return e}e.append(el('i','',versus(c)+' '),delta(c,lastMove(c)));return e};
+const val=c=>{if(c.err)return el('div','v flat','미확인');const v=el('div','v',num(c.value,c.dec));if(c.unit)v.append(el('small','',c.unit));return v};
+const tag=c=>el('span','tag '+(c.tag?'':c.code||''),c.tag||FLAG[c.code]||'국제');
+
+/* ---- 머리 ---- */
+if(D.failed||Date.now()-D.ts>48*36e5){$('#stale').style.display='block';$('#stale').textContent='갱신 실패 — 마지막 정상 갱신: '+D.updated+' KST'}
+else if(D.missing.length){$('#stale').style.display='block';$('#stale').textContent='일부 지표 갱신 실패 ('+D.missing.length+'개): '+D.missing.slice(0,5).join(', ')+(D.missing.length>5?' 외':'')}
+$('#ver').textContent='버전 '+VERSION;
+const aiLast=Object.values(D.ai||{}).filter(a=>a.headline).map(a=>a.time).sort().pop(),whenText=()=>$('#when').replaceChildren(el('span','','지표 갱신 '+D.updated),el('span','','/ AI분석 '+(aiLast?aiLast.slice(0,16).replace('T',' '):'없음')));whenText();
+$('.search').prepend(icon('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14','M16 16l4.5 4.5'));
+$('#alarm').append(BELL());$('#reload').append(icon('M20 11a8 8 0 1 0-2.3 6','M20 5v6h-6'));
+// 웹: 브라우저에 남은 사본을 건너뛰고 새로 받은 뒤 다시 연다. PC 파일은 그대로 다시 읽는다
+$('#reload').onclick=async()=>{const b=$('#reload');if(location.protocol.startsWith('http')){b.disabled=true;$('#when').textContent='불러오는 중…';try{const r=await fetch(location.href.split('#')[0],{cache:'reload'});if(!r.ok)throw 0;await r.text()}catch{b.disabled=false;$('#when').textContent='연결하지 못했습니다';setTimeout(whenText,3000);return}}location.reload()};
+const views={list:['목록형','M4 6h16','M4 12h16','M4 18h16'],card:['카드형','M4 4h7v7H4z','M13 4h7v7h-7z','M4 13h7v7H4z','M13 13h7v7h-7z'],wide:['넓게 보기','M3 5h18v14H3z','M3 10h18','M10 10v9']};
+const setView=v=>{document.body.dataset.view=v;for(const b of $('#view').children)press(b,b.dataset.v===v)};
+for(const v in views){const b=btn('ib','',()=>{setView(v);store.set('view',v)},views[v][0]);b.dataset.v=v;b.append(icon(...views[v].slice(1)));$('#view').append(b)}
+setView(views[store.get('view')]?store.get('view'):'card');
+const FLAGIMG=__FLAGS__;
+let nation=FLAG[store.get('nation')]?store.get('nation'):null;
+for(const k in FLAG){const b=btn('flag','',()=>{nation=nation===k?null:k;store.set('nation',nation);filter();scrollTo(0,0);$('#tick').scrollLeft=0},FLAG[k]+' 지표만 보기 (다시 누르면 전체)'),i=el('img');i.src=FLAGIMG[k];i.alt='';b.dataset.k=k;b.append(i);$('#flags').append(b)}
+$('#q').oninput=()=>filter();
+function filter(){
+  const q=$('#q').value.trim().toLowerCase();let hit=0;
+  if(nation)document.body.dataset.nation=nation;else delete document.body.dataset.nation;
+  $('#fx').firstChild.data=nation&&nation!=='US'?'환율':'환율·달러';
+  for(const b of $('#flags').children)press(b,b.dataset.k===nation);
+  for(const c of every){const ok=inNation(c,q)&&(!q||[c.sec,c.grp,c.name,c.tag||'',FLAG[c.code]||'국제',...(c.ids||['미확인'])].join(' ').toLowerCase().includes(q));c.el.hidden=!ok;hit+=ok}
+  // 최근 변동 줄: 최근 1주에 바뀐 지표. 나라를 골라 5개가 안 되면 그 나라에서 가장 최근에 바뀐 10개
+  const mine=ticks.filter(c=>!nation||c.code===nation),now=mine.filter(recent),shown=new Set(nation&&now.length<5?mine.slice(0,10):now.slice(0,30));
+  document.querySelectorAll('.pn').forEach(e=>e.hidden=!!q);for(const c of ticks)c.tk.hidden=!shown.has(c);$('#tick').hidden=!!q||!shown.size;
+  document.querySelectorAll('.grp,section').forEach(g=>{const n=g.querySelectorAll('.card:not([hidden])').length;g.hidden=!n;const t=g.querySelector(':scope>:is(h2,h3) .cnt');if(t){const w=g.querySelectorAll('.card.wait:not([hidden])').length;t.textContent=(n-w?n-w+'개 지표':'')+(n-w&&w?' · ':'')+(w?'미확인 '+w+'개':'')}});$('#nohit').hidden=!!hit;
+}
+
+/* ---- 알림 종: 이 브라우저에 저장. 종을 켠 지표에 새 값이 나오면 위쪽 종에 숫자가 뜬다 ---- */
+const bells=store.get('bells',{}),AIS={ALL:'종합',US:'미국',KR:'한국',JP:'일본',EU:'유럽',CN:'중국'},stampOf=k=>(D.ai?.[k]?.time||'-'),freshAi=()=>Object.keys(AIS).filter(k=>bells['ai:'+k]&&bells['ai:'+k]!==stampOf(k)),fresh=()=>all.filter(c=>bells[c.key]&&bells[c.key]!==c.asof);
+function badge(){const n=fresh().length+freshAi().length,a=$('#alarm');a.querySelector('.badge')?.remove();if(n)a.append(el('span','badge',n));a.setAttribute('aria-label','알림'+(n?' 새 값 '+n+'개':''))}
+function toggleBell(c){bells[c.key]?delete bells[c.key]:bells[c.key]=c.asof;store.set('bells',bells);if(c.bell)press(c.bell,!!bells[c.key]);badge()}
+$('#alarm').onclick=()=>{
+  const x=el('div','in'),on=all.filter(c=>bells[c.key]),nw=new Set(fresh());x.append(head('알림',[]),el('p','meta','종을 켠 지표에 새 값이 나오면 위쪽 종에 숫자로 표시됩니다. 이 기기에만 저장됩니다.'));
+  const ax=Object.keys(AIS).filter(k=>bells['ai:'+k]);for(const k of ax){const nk=bells['ai:'+k]!==stampOf(k),l=el('div','row');l.append(btn('b',AIS[k]+' AI 분석',()=>{$('#dlg').close();analysis(k)}),el('span','meta',when2(k)));if(nk)l.append(el('span','tag KR','새 분석'));x.append(l);bells['ai:'+k]=stampOf(k)}
+  if(!on.length&&!ax.length)x.append(el('p','','종을 켠 지표가 없습니다. 카드 오른쪽 아래 종을 눌러 켜 주세요.'));
+  const w=el('div','tw'),t=el('table');on.sort((a,b)=>nw.has(b)-nw.has(a)).forEach(c=>{const r=el('tr'),n=el('td');n.append(btn('b',full(c),()=>detail(c)));if(nw.has(c))n.append(el('span','tag KR','새 값'));const d=el('td');d.append(delta(c,lastMove(c)));r.append(n,el('td','',num(c.value,c.dec)+(c.unit?' '+c.unit:'')),d,el('td','meta',c.date));t.append(r);bells[c.key]=c.asof});
+  if(on.length){w.append(t);x.append(w)}store.set('bells',bells);badge();show($('#dlg'),x)};
+
+/* ---- 본문 ---- */
+// 직접 입력 값이 정한 날수(limit)를 넘겨 묵었는가. 여는 날의 한국 날짜로 센다
+const late=c=>c.limit&&toDay(new Date(Date.now()+324e5).toISOString().slice(0,10))-toDay(c.date)>c.limit;
+function spark(c){const P=c.pts.slice(-({D:64,W:52,M:36,Q:20}[c.freq])),y=P.map(p=>p[1]),lo=Math.min(...y),r=Math.max(...y)-lo||1,x0=P[0][0],w=P[P.length-1][0]-x0||1,s=sv(null,'svg',{viewBox:'0 0 200 46',preserveAspectRatio:'none',class:'sp','aria-hidden':'true'});
+  sv(s,'path',{d:path(P.map(p=>[2+(p[0]-x0)/w*196,42-(p[1]-lo)/r*38]),c.kind==='step'),fill:'none',stroke:'#338ced','stroke-width':1.8,'vector-effect':'non-scaling-stroke'});return s}
+function path(P,step){return P.map((p,i)=>{const x=p[0].toFixed(1),y=p[1].toFixed(1);return i?(step?`H${x}V${y}`:`L${x} ${y}`):`M${x} ${y}`}).join('')}
+function cardEl(c){
+  const b=el('div','card'+(c.pending?' wait':'')),h=el('div','hd');b.append(h);h.append(tag(c));c.el=b;
+  if(c.pending){h.append(btn('hit',c.name,()=>detail(c)));b.append(el('div','src','출처 '+c.src),el('div','v','미확인'),el('div','dt',c.why));return b}
+  h.append(btn('hit',c.name,()=>detail(c)));if(c.new)h.append(el('span','tag new','NEW'));if(late(c))h.append(el('span','tag need','입력 필요'));b.append(el('div','src','출처 '+via(c)),val(c),chg(c),...(c.sub?[el('div','sub2',c.sub)]:[]),spark(c),el('div','dt'+(c.err?' err':''),c.err||when(c)));
+  c.bell=btn('bell','',()=>toggleBell(c),c.name+' 알림');c.bell.append(BELL());press(c.bell,!!bells[c.key]);b.append(c.bell);return b;
+}
+// 국채발행 판: 발표 D-day는 여는 시점의 미국 동부 날짜로 센다
+function panelEl(p){
+  const w=el('div'),dd=el('div','dd'),a=el('a','','미 재무부 발표 일정 ↗'),us=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});a.href=p.link;a.target='_blank';a.rel='noopener';dd.append(a);
+  for(const[k,t]of[['estimate','순차입 전망'],['policy','QRA 발행계획']]){const d=p.next[k],s=el('span','',t+' ');if(d){const n=Math.round(toDay(d)-toDay(us));s.append(d.replaceAll('-','.')+' ',el('b','',n>0?'D-'+n:n?'발표일 지남':'D-DAY'))}else s.append('일정 미확인');dd.append(s)}
+  dd.append(el('span','meta','미국 현지 기준'));
+  const b=el('div','pn'),h=el('h4','',p.title+' '),g=el('div','pn3'),pc=p.plan>0?p.cum/p.plan*100:null;h.append(el('span','meta',p.asof+' 기준'+(p.err?' · 일부 자료 갱신 실패, 저장된 값':'')));
+  for(const[t,v]of[['분기 계획',p.plan],['누적 추정',p.cum],['잔여',p.left]]){const d=el('div'),n=el('b','',num(v,0));d.append(el('i','',t),n,el('small','','억 달러'));g.append(d)}
+  b.append(h,g);if(pc!==null){const r=el('div','bar'),i=el('i');i.style.width=Math.max(0,Math.min(100,pc))+'%';r.append(i);r.setAttribute('role','progressbar');r.setAttribute('aria-valuenow',pc.toFixed(1));r.setAttribute('aria-label','분기 계획 대비 누적');b.append(r,el('div','meta','계획 대비 '+num(pc,1)+'%'))}
+  const o=el('details'),u=el('ul');p.basis.forEach(t=>u.append(el('li','',t)));o.append(el('summary','','연준 전액 차환 가정 · 계산 근거'),u);
+  if(p.coming.length){const tw=el('div','tw'),t=el('table'),r=el('tr');['결제일','종류','발행','민간 만기','순액'].forEach(x=>r.append(el('th','',x)));t.append(r);for(const[d,k,x,y]of p.coming){const r=el('tr');[d,k,num(x,0),num(y,0),num(x-y,0)].forEach(z=>r.append(el('td','',z)));t.append(r)}tw.append(t);o.append(el('div','meta','공고된 결제 예정 (억 달러)'),tw)}
+  b.append(o);w.append(dd,b);return w}
+for(const s of D.sections){const x=el('section',s.code?'own':''),h=el('h2','',s.name),one=s.groups.length===1;h.append(el('span','cnt'));x.append(h);if(s.name==='환율·달러')h.id='fx';
+  for(const g of s.groups){const w=el('div','grp'),r=el('div','grid');if(!one){const t=el('h3','',g.name);t.append(el('span','cnt'));w.append(t)}if(g.panel)w.append(panelEl(g.panel));r.append(...g.cards.map(cardEl));w.append(r);x.append(w)}$('#body').append(x)}
+const T=D.ts/DAY,moved=c=>c.freq==='D'?c.asof:c.rel||c.asof;
+const recent=c=>T-toDay(moved(c))<=D.recentDays+1,ticks=all.filter(c=>c.moved&&!c.err).sort((a,b)=>moved(b).localeCompare(moved(a)));
+ticks.forEach(c=>{
+  const b=btn('tk','',()=>detail(c)),v=el('div','');v.append(el('b','',num(c.value,c.dec)));if(c.unit)v.append(el('small','',c.unit));const d=el('div','');d.append(delta(c,lastMove(c)));b.append(el('div','n',full(c)),v,d);c.tk=b;$('#tick').append(b)});
+filter();badge();
+if(window.mmVault){$('#lock').hidden=false;$('#lock').onclick=()=>mmVault.forget()}
+
+/* ---- 창 ---- */
+for(const d of[$('#dlg'),$('#cmp'),$('#ai')])d.onclick=e=>{if(e.target===d)d.close()};
+function show(d,x){d.replaceChildren(x);d.tabIndex=-1;if(!d.open)d.showModal();d.focus();d.scrollTop=0}
+function head(t,mid,dlg=$('#dlg')){const h=el('div','dh');h.append(el('h2','',t),...mid,btn('b x','✕ 닫기',()=>dlg.close()));return h}
+function nice(lo,hi,n){const r=hi-lo||Math.abs(hi)||1,m=10**Math.floor(Math.log10(r/n)),st=[1,2,5,10].map(k=>k*m).find(k=>r/k<=n+.01),a=Math.floor(lo/st+1e-9)*st,b=Math.ceil(hi/st-1e-9)*st,o=[];for(let v=a;v<=b+st/2;v+=st)o.push(v);if(o.length<2)o.push(a+st);return[o,Math.max(0,-Math.floor(Math.log10(st)+1e-9))]}
+function dates(s,a,b,X,y,W){ // 날짜 눈금
+  const n=(b-a),lim=Math.max(2,Math.floor(W/110)),out=[],d=new Date(a*DAY),Y=d.getUTCFullYear(),M=d.getUTCMonth();
+  if(n>75){const st=[1,2,3,4,6,12,24,36].find(k=>n/30.4/k<=lim)||60;for(let m=Math.ceil((Y*12+M+1)/st)*st;;m+=st){const t=Date.UTC(Math.floor(m/12),m%12)/DAY;if(t>b)break;out.push([t,st>=12?String(Math.floor(m/12)):iso(t).slice(2,7).replace('-','.')])}}
+  else{const st=[1,2,5,7,10,14,21].find(k=>n/k<=lim)||30;for(let t=Math.ceil(b);t>=a;t-=st)out.push([t,iso(t).slice(5).replace('-','.')])}
+  out.forEach(([t,x])=>{const px=X(t);if(px>50&&px<W-8)sv(s,'text',{x:px,y,'text-anchor':px>W-40?'end':'middle'},x)})}
+
+/* ---- 지표 상세 ---- */
+const srcLine=(name,links)=>{const m=el('div','meta','출처 '+name+' ');links.forEach(([u,t])=>{const a=el('a','out','↗');a.href=u;a.target='_blank';a.rel='noopener';a.title=t;a.setAttribute('aria-label',t);m.append(a)});return m};
+const top2=(l,r)=>{const t=el('div','top2');t.append(l,el('b','when',r));return t};
+function detailPending(c){
+  const x=el('div','in'),cb=btn('b','⇆ 지표간 비교',null);cb.disabled=true;const tw=el('div','tw'),t=el('table'),hr=el('tr'),r=el('tr'),td=el('td','none','받은 값이 없습니다.');td.colSpan=3;r.append(td);
+  const mk=/코스|국고채|회사채/.test(c.name);['기준일','수치',(mk?'전일':'직전')+' 대비(%)'].forEach(h=>hr.append(el('th','',h)));t.append(hr,r);tw.append(t);
+  const v=el('div','v','미확인');if(c.unit)v.append(el('small','',c.unit));const big=el('div','big');big.append(v);const p=el('div','plot empty',c.why+' — 값이 연결되면 그래프가 표시됩니다.');
+  x.append(head(c.name,[cb]),top2(srcLine(c.src,[[c.url,c.src+' 원 자료 페이지']]),(mk?'시세일':'발표일')+' 미확인'),big,p,tw);show($('#dlg'),x)}
+function detail(c,all){
+  if(c.pending)return detailPending(c);
+  const x=el('div','in'),help=el('div','help');help.hidden=true;
+  help.append(el('div','','산식: '+c.how),el('div','',c.manual?'원출처 '+c.src:(c.site?'자료: '+c.site[1]:c.ecos?.length?'통계표/주기/항목: '+c.ecos.join(', '):'시리즈: '+c.ids.join(', '))+' · 원출처 '+c.src),el('div','','주기: '+(c.manual?'직접 입력':{D:'일별',W:'주별',M:'월별',Q:'분기별'}[c.freq])+(c.unit?' · 단위 '+c.unit:'')+(c.rel&&!c.manual?(c.site?' · 발표일 ':' · FRED 갱신일 ')+c.rel:'')+(c.early?' · '+c.early+' 이전 값은 Yahoo Finance':'')));
+  const hb=btn('b q','?',()=>{help.hidden=!help.hidden;hb.setAttribute('aria-expanded',String(!help.hidden))},'설명');
+  const big=el('div','big');big.append(val(c),chg(c));if(c.sub)big.append(el('div','sub2',c.sub));if(late(c))big.append(el('span','tag need','입력 필요'));
+  const m=srcLine(via(c),c.manual?[[c.url,c.src+' 원 자료 페이지']]:c.site?[[c.site[0],c.src+' 원 자료 페이지']]:c.ecos?.length?[['https://ecos.bok.or.kr/','한국은행 ECOS (통계표 '+c.ecos.join(', ')+')']]:c.ids.map(s=>['https://fred.stlouisfed.org/series/'+s,'FRED '+s+' 원 자료 페이지']));
+  const p=el('div','plot'),tw=el('div','tw'),t=el('table'),hr=el('tr');['기준일','수치',versus(c)+(pctUnit(c)?'('+pctUnit(c)+')':'')].forEach(h=>hr.append(el('th','',h)));t.append(hr);
+  // 표: 내릴 때마다 60줄씩, 끝에 닿으면 과거 자료를 불러와 잇는다
+  let k=0;const rows=()=>{const f=document.createDocumentFragment();for(let m=0;m<60;m++,k++){const i=c.pts.length-1-k;if(i<(c.more?1:0))break;const[a,b]=[c.pts[i],c.pts[i-1]],r=el('tr'),d=el('td');d.append(delta(c,b?move1(c,a[1],b[1]):null));r.append(el('td','',per(a[0],c.freq)),el('td','',num(a[1],c.dec)+c.unit),d);f.append(r)}t.append(f)};
+  tw.onscroll=()=>{if(tw.scrollTop+tw.clientHeight<tw.scrollHeight-300)return;if(c.more&&c.pts.length-1-k<60)load(c).then(rows);else rows()};
+  rows();tw.append(t);x.append(head(full(c),[hb,btn('b','⇆ 지표간 비교',()=>{$('#dlg').close();compare([c])})]),top2(m,dated(c)),help,big,p,tw);show($('#dlg'),x);chart(c,p,all);
+}
+const short=(n,f)=>per(n,f).slice(2).replaceAll('-','.');
+// 처음에는 최근 25개. 끌면 이동, 두 손가락·휠로 확대·축소. n=보이는 개수, off=오른쪽 끝에서 떨어진 개수
+function chart(c,p,all){
+  const H=250,R=14,T=16,B=26,MIN=8,s=sv(p,'svg',{height:H,role:'img',tabindex:0}),tip=el('div','tip'),bar=el('div','row zb'),info=el('span','meta');
+  let n=all?c.total:25,off=0,raf=0,W=300,L=50,V=null,cur=-1,cs=[],mk;p.append(tip,bar);s.style.touchAction='pan-y';s.style.cursor='grab';
+  bar.append(info,btn('b','최근',()=>{n=25;off=0;draw()}),btn('b','전체 기간',()=>{n=c.total;off=0;draw()}));
+  // 가로축은 날짜 간격. day: 순번(소수 가능) → 날짜, idx: 날짜 → 순번. 아직 받지 않은 과거는 평균 간격으로 어림한다
+  const step=()=>{const P=c.pts,m=P.length-1;return m?(P[m][0]-P[0][0])/m:1},day=i=>{const P=c.pts,m=P.length-1;if(i<0)return P[0][0]+i*step();if(i>=m)return P[m][0];const k=Math.floor(i);return P[k][0]+(i-k)*(P[k+1][0]-P[k][0])};
+  const idx=t=>{const P=c.pts;if(t<P[0][0])return(t-P[0][0])/step();const k=lastObs(P,t);return k>=P.length-1?P.length-1:k+(t-P[k][0])/(P[k+1][0]-P[k][0])};
+  const wide=()=>W-L-R-8,X=i=>L+8+(V.t1>V.t0?(day(i)-V.t0)/(V.t1-V.t0)*wide():0),later=()=>{raf||=requestAnimationFrame(()=>{raf=0;draw()})};
+  function draw(){
+    n=Math.max(Math.min(2,c.total),Math.min(c.total,n));off=Math.max(0,Math.min(c.total-n,off));
+    if(c.more&&off+n+Math.min(10,n)>c.pts.length&&!c.ld)load(c).then(()=>s.isConnected&&draw());
+    const len=c.pts.length,hi=len-1-off,lo=hi-n+1,a=Math.max(0,Math.ceil(lo-1e-6)),b=Math.floor(hi+1e-6);V={N:b-Math.ceil(lo-1e-6)+1,lo,hi,a,b,t0:day(lo),t1:day(hi)};
+    tip.style.display='none';cur=-1;cs=[];s.replaceChildren();W=Math.max(280,p.clientWidth-18);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    info.textContent=c.more&&lo<0?'과거 자료 불러오는 중…':per(c.pts[a]?.[0]??c.pts[0][0],c.freq)+' ~ '+per(c.pts[Math.max(0,b)][0],c.freq)+' · '+(b-a+1).toLocaleString('en-US')+'개'+(c.fail?' · 과거 자료를 불러오지 못했습니다':'');
+    if(b<a)return;
+    let mx=-Infinity,mn=Infinity;for(let i=a;i<=b;i++){const v=c.pts[i][1];if(v>mx)mx=v;if(v<mn)mn=v}
+    L=Math.max(num(mx,c.dec).length,num(mn,c.dec).length)*7.2+12;const r=mx-mn||1,Y=v=>T+(mx-v)/r*(H-T-B-10);V.Y=Y;
+    s.setAttribute('aria-label',`${c.name} 추이, ${info.textContent}, 최고 ${num(mx,c.dec)}, 최저 ${num(mn,c.dec)}`);
+    [mx,(mx+mn)/2,mn].forEach((v,i)=>{if(mx===mn&&i)return;sv(s,'line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'#2a3b5e'});if(i!==1)sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end',style:'fill:#eaf0fb'},num(v,c.dec))});
+    const P=[];for(let i=a;i<=b;i++)P.push([X(i),Y(c.pts[i][1])]);
+    // 화면 밖 이웃 값까지 선을 잇고 그래프 영역에서 자른다
+    const F=[...P],w=wide();if(a>0&&a-lo>1e-6)F.unshift([X(a-1),Y(c.pts[a-1][1])]);if(b<len-1&&hi-b>1e-6)F.push([X(b+1),Y(c.pts[b+1][1])]);
+    const cl=sv(sv(s,'defs',{}),'clipPath',{id:'plotclip'});sv(cl,'rect',{x:L+6,y:0,width:w+4,height:H-B+4});
+    sv(s,'path',{class:'ln','clip-path':'url(#plotclip)',d:path(F,c.kind==='step'),fill:'none',stroke:'#338ced','stroke-width':P.length>400?1.5:2,'stroke-linejoin':'round'});
+    if(P.length<=(c.manual?300:100))cs=P.map(q=>sv(s,'circle',{cx:q[0],cy:q[1],r:P.length>50?(c.manual?2:2.6):3.6,fill:'#338ced',stroke:'#13203a','stroke-width':P.length>50?1:1.5}));
+    mk=sv(s,'circle',{r:5.5,fill:'#338ced',stroke:'#eaf0fb','stroke-width':1.5,visibility:'hidden'});
+    // 날짜는 처음·가운데·끝
+    const md=near((day(a)+day(b))/2),far=i=>X(i)-X(a)>90&&X(b)-X(i)>90;[...new Set(b-a<2||!far(md)?[a,b]:[a,md,b])].forEach(i=>sv(s,'text',{class:'dl',x:Math.max(L+26,Math.min(W-R-26,X(i))),y:H-6,'text-anchor':'middle'},short(c.pts[i][0],c.freq)));
+  }
+  const at=i=>{cur=i=Math.max(V.a,Math.min(V.b,i));const q=c.pts[i],x=X(i);mk.setAttribute('cx',x);mk.setAttribute('cy',V.Y(q[1]));mk.setAttribute('visibility','visible');tip.replaceChildren(el('b','',num(q[1],c.dec)+(c.unit?' '+c.unit:'')),el('div','',per(q[0],c.freq)));tip.style.display='block';const w=tip.offsetWidth;tip.style.left=(x+w+30>W?x-w-4:x+22)+'px'};
+  const frac=x=>{const b=s.getBoundingClientRect();return((x-b.left)*W/b.width-L-8)/wide()},near=t=>{const k=Math.max(0,lastObs(c.pts,t));return k<c.pts.length-1&&c.pts[k+1][0]-t<t-c.pts[k][0]?k+1:k},hover=x=>at(near(V.t0+frac(x)*(V.t1-V.t0))),hide=()=>{tip.style.display='none';mk?.setAttribute('visibility','hidden');cur=-1};
+  // 화면의 f0 위치에 있던 값이 f 위치에 오도록 k배로 바꾼다
+  const zoom=(n0,off0,k,f0,f)=>{
+    const e=c.pts.length-1,A=day(e-c.total+1),Z=day(e),t1=day(e-off0),t0=day(e-off0-n0+1),w=Math.min(Z-A,(t1-t0)*k);
+    let x=t0+f0*(t1-t0)-f*w;x=Math.max(A,Math.min(Z-w,x));const i=w>=Z-A-1e-6?e-c.total+1:idx(x),j=idx(x+w),m=j-i+1;
+    if(k<1&&m<Math.min(MIN,c.total)&&m<n)return;n=m;off=e-j;later()};
+  const Q=new Map();let st=null,moved=false;const snap=()=>{const v=[...Q.values()];st=v.length?{n,off,f:frac(v.reduce((a,b)=>a+b,0)/v.length),d:v.length>1?Math.max(20,Math.abs(v[0]-v[1])):0}:null};
+  s.onpointerdown=e=>{if(e.button)return;try{s.setPointerCapture(e.pointerId)}catch{}if(!Q.size)moved=false;Q.set(e.pointerId,e.clientX);s.x0=e.clientX;snap()};
+  s.onpointermove=e=>{if(!Q.has(e.pointerId)){if(e.pointerType!=='touch')hover(e.clientX);return}
+    Q.set(e.pointerId,e.clientX);const v=[...Q.values()],two=v.length>1;if(!two&&!moved&&Math.abs(e.clientX-s.x0)<5)return;moved=true;s.style.cursor='grabbing';
+    zoom(st.n,st.off,two?st.d/Math.max(20,Math.abs(v[0]-v[1])):1,st.f,frac(v.reduce((a,b)=>a+b,0)/v.length))};
+  s.onpointerup=s.onpointercancel=e=>{if(!Q.delete(e.pointerId))return;snap();if(!Q.size){s.style.cursor='grab';if(!moved&&e.type==='pointerup')hover(e.clientX)}};
+  s.onpointerleave=e=>{if(e.pointerType!=='touch')hide()};s.onblur=hide;
+  s.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+  s.addEventListener('wheel',e=>{e.preventDefault();const u=e.deltaMode?33:1;if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){zoom(n,off,1,.5,.5-e.deltaX*u/wide())}else{const f=Math.max(0,Math.min(1,frac(e.clientX)));zoom(n,off,Math.exp(Math.max(-1,Math.min(1,e.deltaY*u*.003))),f,f)}},{passive:false});
+  s.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();const g=c.pts.length-1-(cur<0?V.b:cur+k);if(cur+k<V.a&&cur>=0){off+=1;draw()}else if(cur>=0&&cur+k>V.b){off-=1;draw()}at(c.pts.length-1-g)}else if('+=-'.includes(e.key)){e.preventDefault();zoom(n,off,e.key==='-'?1.5:1/1.5,.5,.5)}};
+  draw();chart.redraw=()=>{if(s.isConnected)draw()};chart.state=()=>({n,off,V,X});
+}
+
+/* ---- 지표간 비교 ---- */
+const MAX=6,COL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23'],PRE=[['1개월',30.5],['3개월',91.5],['6개월',183],['1년',365.25],['3년',1095.75],['전체',0]];
+const S={sel:[],side:false,base:'idx',period:'1년',custom:false,a:0,b:0,graph:false};
+const add=c=>{if(S.sel.length<MAX&&!S.sel.some(z=>z.c===c))S.sel.push({c,col:COL.find(k=>!S.sel.some(z=>z.col===k))})};
+const lastObs=(P,t)=>{let a=-1,z=P.length;while(z-a>1){const m=a+z>>1;P[m][0]<=t?a=m:z=m}return a};
+const extent=()=>[Math.min(...S.sel.map(z=>z.c.from)),Math.max(...S.sel.map(z=>z.c.pts[z.c.pts.length-1][0]))];
+// 공통 시작일. 기록이 짧은 직접 입력 지표는 빼고 정해서 다른 지표의 선이 잘리지 않게 한다.
+const common=()=>{const o=S.sel.filter(z=>!z.c.manual).map(z=>z.c.from);return o.length?Math.max(...o):extent()[0]};
+function setPeriod(n){S.period=n;S.custom=false;if(!S.sel.length)return;const[,e]=extent(),d=PRE.find(p=>p[0]===n)[1];S.b=e;S.a=d?e-d:Math.min(common(),e-30)}
+function move(a,b){const[lo,hi]=extent(),w=Math.max(10,Math.min(b-a,hi-lo));a=Math.max(lo,Math.min(a+(b-a-w)/2,hi-w));S.a=a;S.b=a+w;S.period='';}
+function compare(cs){
+  // 0을 오가는 스프레드끼리는 시작값=100이 뜻이 없어 원래 값으로 연다
+  if(cs.length&&cs.every(c=>c.unit==='%p')){if(S.base==='idx'){S.base='raw';S.auto=true}}else if(S.auto){S.base='idx';S.auto=false}
+  S.sel=[];cs.forEach(add);setPeriod(S.period||'1년');const dlg=$('#cmp'),x=el('div','in');
+  const h=el('h2'),mode=btn('b','',()=>{S.graph=!S.graph;ui()});const hd=el('div','dh');hd.append(h,mode,btn('b x','✕ 닫기',()=>dlg.close()));
+  const q=el('input');q.type='search';q.placeholder='지표명·국가·코드 검색';q.setAttribute('aria-label','지표 검색');const cat=el('select');cat.setAttribute('aria-label','분류');['전체',...D.sections.map(s=>s.name)].forEach(n=>cat.append(el('option','',n)));
+  const r1=el('div','row');r1.append(q,cat);const pick=el('div','pick'),box=el('details','box'),sm=el('summary'),lock=el('p','lock','6개를 선택했습니다. 다른 지표를 넣으려면 하나를 해제하세요.');sm.append(el('b','','지표 선택·변경'),el('span','','최대 '+MAX+'개'));box.open=true;box.append(sm,r1,lock,pick);lock.setAttribute('role','status');q.oninput=cat.onchange=()=>list();
+  const chips=el('div','chips'),r2=el('div','row'),r3=el('div','row'),r4=el('div','row'),note=el('div','meta'),plot=el('div','');note.style.marginTop='10px';
+  const bs=btn('b','나란히 보기',()=>{S.side=true;ui()}),bo=btn('b','겹쳐 보기',()=>{S.side=false;ui()}),base=el('select');base.setAttribute('aria-label','기준');[['idx','시작값=100'],['raw','원래 값'],['pct','변화율%']].forEach(([v,t])=>{const o=el('option','',t);o.value=v;base.append(o)});base.value=S.base;base.onchange=()=>{S.base=base.value;S.auto=false;ui()};
+  r2.append(bs,bo,base,btn('b','↻ 새로고침',()=>{setPeriod('1년');ui()},'기간을 1년으로 되돌리고 다시 그리기'));
+  const pb=PRE.map(([n])=>btn('b',n,()=>{setPeriod(n);ui()})),cb=btn('b','직접 설정',()=>{S.custom=!S.custom;ui()}),da=el('input'),db=el('input');for(const[i,l]of[[da,'시작일'],[db,'종료일']]){i.type='date';i.setAttribute('aria-label',l);i.onchange=()=>{const a=toDay(da.value),b=toDay(db.value);if(a<b&&S.sel.length){move(a,b);S.custom=true;ui()}}}r3.append(...pb,cb,da,db);
+  const zoom=k=>{const m=(S.a+S.b)/2,w=(S.b-S.a)*k/2;move(m-w,m+w);ui()},pan=k=>{const w=S.b-S.a;move(S.a+w*k,S.b+w*k);ui()};
+  r4.append(btn('b','‹ 이전',()=>pan(-.5)),btn('b','확대 +',()=>zoom(.5)),btn('b','축소 −',()=>zoom(2)),btn('b','다음 ›',()=>pan(.5)));
+  x.append(hd,box,chips,r2,r3,r4,note,plot);
+  function list(){const t=q.value.trim().toLowerCase(),top=pick.scrollTop;pick.replaceChildren(...every.filter(c=>(cat.value==='전체'||c.sec===cat.value)&&(!t||[full(c),c.sec,FLAG[c.code]||'국제',...(c.ids||[])].join(' ').toLowerCase().includes(t))).map(c=>{
+    const l=el('label'),i=el('input'),s=el('span','',full(c));i.type='checkbox';i.checked=S.sel.some(z=>z.c===c);i.disabled=c.pending||!i.checked&&S.sel.length>=MAX;s.append(el('small','',c.pending?c.sec+' · 미확인':c.sec));
+    i.onchange=()=>{const was=S.sel.length;i.checked?add(c):S.sel=S.sel.filter(z=>z.c!==c);if(!was)setPeriod(S.period||'1년');ui()};l.append(i,s);return l}));if(!pick.children.length)pick.append(el('p','none','찾는 지표가 없습니다.'));pick.scrollTop=top}
+  function drawChips(){chips.replaceChildren(...S.sel.map((z,n)=>{const c=el('div','chip'),d=el('span','dot');d.style.background=z.col;c.tabIndex=0;c.title='길게 눌러 끌면 순서 바꾸기 (키보드: ← →)';c.append(d,el('span','',full(z.c)),btn('','×',()=>{S.sel=S.sel.filter(k=>k!==z);ui()},full(z.c)+' 빼기'));c.z=z;
+      c.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k&&e.target===c&&S.sel[n+k]){e.preventDefault();S.sel.splice(n,1);S.sel.splice(n+k,0,z);ui();chips.children[n+k].focus()}};return c}));if(!S.sel.length)chips.append(el('span','none','지표 선택·변경에서 지표를 골라 주세요.'))}
+  // 길게 눌러(0.35초) 끌어서 순서 바꾸기
+  let hold,drag=null,sx,sy;const end=()=>{clearTimeout(hold);if(drag){drag.classList.remove('drag');S.sel=[...chips.children].map(k=>k.z);drag=null;ui()}};
+  chips.onpointerdown=e=>{const c=e.target.closest('.chip');if(!c||e.target.closest('button')||e.button)return;sx=e.clientX;sy=e.clientY;hold=setTimeout(()=>{drag=c;c.classList.add('drag');try{chips.setPointerCapture(e.pointerId)}catch{}},350)};
+  chips.onpointermove=e=>{if(!drag){if(Math.hypot(e.clientX-sx,e.clientY-sy)>8)clearTimeout(hold);return}const o=document.elementFromPoint(e.clientX,e.clientY)?.closest('.chip');if(o&&o!==drag&&o.parentNode===chips){const b=o.getBoundingClientRect();chips.insertBefore(drag,e.clientX<b.left+b.width/2?o:o.nextSibling)}};
+  chips.onpointerup=chips.onpointercancel=end;chips.oncontextmenu=e=>e.preventDefault();chips.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+  function ui(){
+    h.textContent=`지표간 비교 ${S.sel.length}/${MAX}`;mode.textContent=S.graph?'그래프 조작':'화면 스크롤';press(mode,S.graph);mode.title=S.graph?'그래프를 끌어 이동, 두 손가락·휠로 확대합니다. 누르면 화면 스크롤로 바뀝니다.':'누르면 그래프 조작으로 바뀝니다.';
+    press(bs,S.side);press(bo,!S.side);pb.forEach(b=>press(b,!S.custom&&b.textContent===S.period));press(cb,S.custom);da.hidden=db.hidden=!S.custom;if(S.sel.length){da.value=iso(S.a);db.value=iso(S.b)}lock.hidden=S.sel.length<MAX;list();drawChips();graph()}
+  function graph(){
+    plot.replaceChildren();note.textContent='';if(!S.sel.length)return;
+    const miss=S.sel.filter(z=>z.c.more&&S.a<z.c.pts[0][0]);
+    if(miss.length){note.textContent='과거 자료 불러오는 중…';Promise.all(miss.map(z=>load(z.c))).then(()=>{if(dlg.open)compare.redraw()});return}
+    const t0=Math.max(S.a,common()),bad=[],rows=[],late=[];
+    for(const z of S.sel){const P=z.c.pts,t1=Math.max(t0,P[0][0]),i=lastObs(P,t1),b=P[i][1];if(t1>S.b)continue;if(t1>t0)late.push(full(z.c)+' '+iso(t1));if(S.base!=='raw'&&b<=0){bad.push(full(z.c));continue}
+      const f=S.base==='idx'?v=>v/b*100:S.base==='pct'?v=>(v/b-1)*100:v=>v;
+      const pts=[[t1,f(b),b,P[i][0]],...P.slice(i+1,lastObs(P,S.b)+1).map(p=>[p[0],f(p[1]),p[1],p[0]])];rows.push({z,pts})}
+    const units=new Set(rows.map(r=>r.z.c.unit));
+    note.textContent=`공통 기준일 ${iso(t0)} · 각 지표의 기준일 이전 마지막 관측값 사용`+(S.sel.some(z=>z.c.fail)?' · 일부 과거 자료를 불러오지 못했습니다':'')+(late.length?` · 첫 입력일부터 표시${S.base==='raw'?'':'(그날이 기준)'}: ${late.join(', ')}`:'')+(bad.length?` · 기준값이 0 이하라 계산할 수 없음: ${bad.join(', ')}`:'')+(S.base==='raw'&&!S.side&&units.size>1?' · 단위가 서로 다르니 나란히 보기나 시작값=100을 권합니다':'');
+    if(!rows.length)return;
+    if(S.side){const g=el('div','side');plot.append(g);rows.map(r=>{const p=el('div','plot'),t=el('h4');const k=el('span','key');k.style.background=r.z.col;t.append(k,full(r.z.c));p.append(t);g.append(p);return p}).forEach((p,i)=>lines([rows[i]],p,200,t0))}else{const p=el('div','plot');plot.append(p);lines(rows,p,window.innerWidth<560?280:360,t0)}
+  }
+  const lab=(r,v)=>S.base==='idx'?num(v,1):S.base==='pct'?(v>0?'+':'')+num(v,2)+'%':num(v,r.z.c.dec)+(r.z.c.unit?' '+r.z.c.unit:'');
+  function lines(rows,p,H,t0){
+    const W=Math.max(260,p.clientWidth-18),ys=rows.flatMap(r=>r.pts.map(q=>q[1])),[tk,td]=nice(Math.min(...ys),Math.max(...ys),H>250?6:4),hi=tk[tk.length-1],lo=tk[0],L=Math.max(...tk.map(v=>num(v,td).length))*7.2+10,R=12,T=10,B=26;
+    const X=t=>L+(t-S.a)/(S.b-S.a)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),s=sv(p,'svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img',tabindex:0,'aria-label':rows.map(r=>r.z.c.name).join(', ')+' 비교'});s.style.touchAction=S.graph?'none':'pan-y';s.style.cursor=S.graph?'grab':'';
+    tk.forEach(v=>{sv(s,'line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'#2a3b5e'});sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},num(v,td))});
+    const ref=S.base==='idx'?100:S.base==='pct'?0:null;if(ref!=null&&ref>=lo&&ref<=hi)sv(s,'line',{x1:L,x2:W-R,y1:Y(ref),y2:Y(ref),stroke:'#a3b3cf','stroke-width':1.5,'stroke-dasharray':'6 4'});
+    dates(s,S.a,S.b,X,H-6,W);
+    rows.forEach(r=>{sv(s,'path',{d:path(r.pts.map(q=>[X(q[0]),Y(q[1])]),r.z.c.kind==='step'),fill:'none',stroke:r.z.col,'stroke-width':2,'stroke-linejoin':'round'});const tail=r.pts[r.pts.length-1];if(S.b-tail[0]>4)sv(s,'path',{d:`M${X(tail[0])} ${Y(tail[1])}H${X(S.b)}`,stroke:r.z.col,'stroke-width':1.5,'stroke-dasharray':'2 4',opacity:.75});if(r.pts.length<45&&r.z.c.freq!=='D')r.pts.slice(1).forEach(q=>sv(s,'circle',{cx:X(q[0]),cy:Y(q[1]),r:3,fill:r.z.col}));const e=r.pts[r.pts.length-1];sv(s,'circle',{cx:X(e[0]),cy:Y(e[1]),r:4.5,fill:r.z.col,stroke:'#13203a','stroke-width':2})});
+    const ln=sv(s,'line',{y1:T,y2:H-B,stroke:'#a3b3cf',visibility:'hidden'}),tip=el('div','tip');p.append(tip);let cur=S.b;
+    const at=t=>{t=Math.max(t0,Math.min(S.b,t));const ds=rows.map(r=>r.pts[lastObs(r.pts,t)]),m=Math.max(t0,...ds.filter(Boolean).map(q=>q[0]));cur=m;ln.setAttribute('x1',X(m));ln.setAttribute('x2',X(m));ln.setAttribute('visibility','visible');tip.replaceChildren(el('div','meta',iso(m)),...rows.map((r,i)=>{if(!ds[i])return'';const d=el('div'),k=el('span','key');k.style.background=r.z.col;d.append(k,el('b','',lab(r,ds[i][1])),' '+full(r.z.c)+(S.base==='raw'?'':' · '+num(ds[i][2],r.z.c.dec))+(ds[i][3]!==m?' ('+per(ds[i][3],r.z.c.freq)+')':''));return d}));tip.style.display='block';const w=tip.offsetWidth,q=X(m);tip.style.left=Math.max(4,q+w+30>W?q-w-4:q+20)+'px'};
+    const hide=()=>{tip.style.display='none';ln.setAttribute('visibility','hidden')},tAt=e=>{const b=s.getBoundingClientRect();return S.a+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(S.b-S.a)};
+    const near=t=>{let best=t0,g=1e9;for(const r of rows){const i=Math.max(0,lastObs(r.pts,t));for(const q of[r.pts[i],r.pts[i+1]])if(q&&Math.abs(q[0]-t)<g){g=Math.abs(q[0]-t);best=q[0]}}return best};
+    s.onpointerleave=s.onblur=hide;s.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();const ts=[...new Set(rows.flatMap(r=>r.pts.map(q=>q[0])))].sort((a,b)=>a-b),i=ts.indexOf(cur);at(ts[Math.max(0,Math.min(ts.length-1,(i<0?ts.length-1:i)+k))])}};
+    const P=new Map();let st=null;const snap=()=>{const v=[...P.values()];st={a:S.a,b:S.b,x:v.reduce((n,q)=>n+q,0)/v.length,d:v.length>1?Math.abs(v[0]-v[1]):0}};
+    // 끄는 동안에는 그래프를 다시 만들지 않고 옮겨만 두었다가, 손을 떼면 새 구간으로 그린다
+    const shift=()=>{const v=[...P.values()],m=v.reduce((n,q)=>n+q,0)/v.length,k=st.d&&v.length>1?Math.max(.2,Math.min(5,Math.abs(v[0]-v[1])/st.d)):1,b=s.getBoundingClientRect(),pxd=(W-L-R)*b.width/W/(st.b-st.a),w=(st.b-st.a)/k,f=(st.x-b.left-L*b.width/W)/((W-L-R)*b.width/W);const c=st.a+(st.b-st.a)*f,na=c-w*f-(m-st.x)/pxd/k;return[na,na+w]};
+    s.onpointerdown=e=>{if(!S.graph)return;s.setPointerCapture(e.pointerId);P.set(e.pointerId,e.clientX);snap();hide()};
+    s.onpointermove=e=>{if(S.graph&&P.has(e.pointerId)){P.set(e.pointerId,e.clientX);st.next=shift();const[a,b]=st.next;note.textContent=`이동 중: ${iso(a)} ~ ${iso(b)}`;return}at(near(tAt(e)))};
+    s.onpointerup=s.onpointercancel=e=>{if(!P.delete(e.pointerId))return;if(!P.size&&st?.next){move(...st.next);S.custom=false;ui()}};
+    s.addEventListener('wheel',e=>{if(!S.graph)return;e.preventDefault();const t=tAt(e),k=e.deltaY>0?1.25:.8;move(t-(t-S.a)*k,t+(S.b-t)*k);ui()},{passive:false});
+  }
+  show(dlg,x);ui();compare.redraw=()=>graph();
+}
+/* ---- AI 분석 ---- */
+const A=D.analysis,kst=t=>t?t.slice(0,16).replace('T',' '):'없음',when2=k=>{const a=D.ai?.[k];return a?.fail||!a?.headline?'분석 미생성 — 마지막 생성: '+kst(a?.time):'마지막 생성 '+kst(a.time)};
+const lvl=t=>({높음:'bad',보통:'mid',낮음:'good',경계:'bad',주의:'mid',안정:'good',부담:'bad',중립:'',우호:'good'})[t]??'';
+const st=t=>el('span','st '+lvl(t),t),open1=k=>{const c=byKey.get(k);if(c)detail(c)};
+const meter=v=>{const r=el('div','bar'),i=el('i');i.style.width=Math.max(0,Math.min(100,v))+'%';r.append(i);return r};
+function pickScope(){const x=el('div','in'),l=el('div','sc');x.append(head('분석 범위를 선택하세요',[]),el('p','meta','주요 시장 마감 후 업데이트'),l);
+  for(const k in AIS){const r=el('div'),b=btn('hit','',()=>{$('#dlg').close();analysis(k)}),id='ai:'+k,w=btn('bell','',()=>{bells[id]?delete bells[id]:bells[id]=stampOf(k);store.set('bells',bells);press(w,!!bells[id]);badge()},AIS[k]+' 분석 알림');b.append(AIS[k],el('small','',when2(k)));w.append(BELL());press(w,!!bells[id]);r.append(b,w);l.append(r)}
+  show($('#dlg'),x)}
+$('#fab').onclick=pickScope;
+const refs=keys=>{const d=el('div','rf');for(const k of keys||[]){const c=byKey.get(k);if(!c)continue;const b=btn('',c.name+' ›',()=>detail(c));b.append(el('span','',c.date));b.title='기준일 '+c.date;d.append(b)}return d};
+const box=(t,...k)=>{const b=el('div','bx');if(t)b.append(el('h3','',t));b.append(...k);return b};
+const g3=m=>{const g=el('div','g3');for(const[t,v,l]of m.scores){const d=el('div');d.append(el('small','',t),el('br'),el('b','',v),st(l),meter(v));g.append(d)}return g};
+const lines=(rows,f)=>rows.map(r=>{const d=el('div','ln'),w=el('div');w.append(btn('',r.name,()=>open1(r.key)),el('span','s',r.text+' · '+r.date));d.append(f(r),w);return d});
+const gone=()=>box('','계산 결과가 없습니다. 다음 갱신 때 다시 계산합니다.');
+const TAB={ai:['AI 분석',(y,k)=>{const a=D.ai?.[k];
+  if(a?.sample)y.append(el('div','smp','화면 예시입니다. AI가 만든 분석이 아니라 배치를 보여 드리려고 넣은 문구입니다.'));
+  if(!a?.headline||a.fail)y.append(el('div','miss','분석 미생성 — 마지막 생성: '+kst(a?.time)));
+  const m=a?.market||A?.market;if(m)y.append(box('시장 상황: '+m.name,g3(m),el('p','',m.line),el('small','','점수는 AI가 아니라 규칙으로, 미국 지표를 기준으로 계산합니다.')));
+  if(!a?.headline)return;
+  y.append(el('div','hl',a.headline),box('',el('p','',a.summary)));y.lastChild.classList.add('sum');y.append(box('종합 해설',el('p','',a.commentary),refs(a.refs)));
+  for(const s of a.sections)y.append(box(s.title,el('p',s.none?'s':'',s.none||s.text),refs(s.refs)));
+  for(const[t,q]of[['기회 요인','opportunities'],['위협 요인','threats'],['엇갈리는 신호','mixed']])y.append(box(t,...(a[q].length?a[q].flatMap(s=>[el('p','','• '+s.text),refs(s.refs)]):[el('p','s','없음')])));
+  y.append(el('p','s','AI가 화면의 값만으로 쓴 해설입니다. 숫자는 근거 지표와 맞는지 자동으로 검사하지만 해석은 틀릴 수 있습니다. 투자 권유가 아닙니다.'))}],
+ market:['시장상황',y=>{const m=A?.market;if(!m)return y.append(gone());y.append(box('시장 상황: '+m.name,g3(m),el('p','',m.line)));
+  y.append(box('선행 신호',...lines(m.lead,r=>st(r.state))),box('현재 신호 (신용·유동성)',...lines(m.now,r=>st(r.state))));
+  y.append(box('금리·연준 판단',...m.rates.map(([t,x,d])=>{const e=el('p'),b=el('b','',t+' ');e.append(b,x,el('small','',' · '+d));return e})));
+  y.append(box('선행 위험 요인',...(m.risks.length?lines(m.risks,r=>st(r.state)):[el('p','s','주의 이상인 신호가 없습니다.')])));
+  y.append(box('바닥 확인 신호 '+m.hits+' / '+m.bottom.length,...(m.corrected?[]:[el('p','s','최근 1년에 10% 이상 조정이 없어 바닥 확인 점수는 40%만 반영합니다.')]),...lines(m.bottom,r=>{const s=el('span','st '+(r.ok?'good':''),r.ok?'확인':'미확인');return s})));
+  y.append(el('p','s','각 신호를 0~100으로 바꿔 평균합니다. 34 이상 주의·보통, 67 이상 경계·높음. 바닥 확인은 확인된 신호의 비율입니다. 미국 지표 기준이며 어느 범위에서 열어도 같습니다.'))}],
+ ind:['지표분석',y=>{if(!A)return y.append(gone());y.append(el('h3','','현재 시장 판단의 근거 지표'));const f=el('div','row'),g=el('div','ig');let on='전체';
+  const draw=()=>{for(const b of f.children)press(b,b.textContent===on);g.replaceChildren(...A.ind.filter(r=>on==='전체'||r.group===on).map(r=>{
+    const mv=(t,v)=>{const e=el('span','',t+' '),z=v===null||!/[1-9]/.test(Math.abs(v).toFixed(2));e.append(v===null?el('b','flat','—'):el('b',z?'flat':v>0?'up':'down',(z?'— ':v>0?'▲':'▼')+num(Math.abs(v),2)+r.mu));return e};
+    const h=el('div','hd');h.append(el('span','tag',r.group),st(r.tone),el('b','',r.name));const v=el('div','v',num(r.value,r.dec));if(r.unit)v.append(el('small','',r.unit));
+    const c=el('div','row');c.style.marginTop='2px';c.append(mv('1개월',r.m1),mv('3개월',r.m3));const p=el('div','pos'),i=el('i');i.style.left='calc('+Math.max(0,Math.min(100,r.pos))+'% - 2px)';p.append(i);
+    return box('',h,v,el('div','s','원천 기준일 '+r.date),c,el('div','s','현재 위치: '+r.where),p,el('p','',r.text),btn('go','기존 상세 그래프 열기 ›',()=>open1(r.key)))}))};
+  for(const t of['전체','금리','신용','인플레이션','유동성','주식'])f.append(btn('b',t,()=>{on=t;draw()}));y.append(f,g,el('p','s','3개월 변화의 크기와 현재 위치에 지표별 비중을 곱해 영향이 큰 순서로 놓습니다. 우호·부담은 위험자산 기준입니다.'));draw()}],
+ past:['과거비교',y=>{if(!A)return y.append(gone());y.append(el('small','','과거 유사국면 비교'),el('h3','','현재 시장과 구조가 비슷했던 과거 구간'),el('p','s','금리·신용·유동성·주식과 정책 대응의 구조를 유형별 가중치로 비교합니다. 유사도는 참고용이며 같은 결과를 뜻하지 않습니다.'));y.children[1].style.marginTop='2px';
+  for(const w of A.past){const b=box(''),t=el('div','tp'),l=el('div'),n=el('b','',w.name+' '),tw=el('div','tw');tw.hidden=true;const q=btn('b q','ⓘ',()=>{tw.hidden=!tw.hidden;q.setAttribute('aria-expanded',String(!tw.hidden))},w.name+' 계산 내역');q.setAttribute('aria-expanded','false');n.style.fontSize='1.1em';
+    l.append(n,q,el('div','s',w.from.slice(0,7).replace('-','.')+' ~ '+w.to.slice(0,7).replace('-','.')));t.append(l,el('div','tot',w.total+'%'));const pt=el('div','pt');pt.append(el('small','','유사도 구성 · 0%는 현재와 매우 다름'));for(const[g,v]of w.parts)pt.append(el('span','',g+' '+(v===null?'—':v+'%')));
+    const tb=el('table'),hr=el('tr');['지표','현재값','구간 평균','유사도','백분위 현재/구간'].forEach(h=>hr.append(el('th','',h)));tb.append(hr);const u=(v,r)=>v===null?'—':num(v,r.dec)+r.unit;
+    for(const[g,v,k]of w.parts){const r=el('tr'),d=el('td');d.colSpan=5;d.append(el('b','',g+' · 가중치 '+k+'% · 유사도 '+(v===null?'계산 안 함':v+'%')));r.append(d);tb.append(r);for(const x of w.rows.filter(x=>x.group===g)){const r=el('tr');r.append(el('td','',x.name),el('td','',u(x.now,x)),el('td','',x.sim===null?x.why||'—':u(x.then,x)),el('td','',x.sim===null?'제외':num(x.sim,0)+'%'),el('td','',x.sim===null?'—':x.p0+' / '+x.p1));tb.append(r)}}
+    tw.append(tb);b.className='bx hs';b.append(t,meter(w.total),pt,el('p','',w.text),tw);y.append(b)}
+  y.append(el('p','s','지표마다 1971년 이후 받을 수 있는 전체 기간(주 1회)에서의 백분위로 바꿔, 100 − |현재 백분위 − 구간 평균 백분위|를 부문별로 평균합니다. 자료가 구간의 절반에 못 미치는 지표는 뺍니다. 하이일드 스프레드는 FRED가 최근 3년만 제공해 여섯 구간 모두에서 빠집니다.'))}]};
+let fs=store.get('aiFont',15);
+function analysis(k,tab='ai'){
+  const a=D.ai?.[k],x=el('div','in'),h=el('div','ah'),y=el('div','ab'),top=el('div','dh'),tabs=el('div','tabs'),dlg=$('#ai'),size=n=>{fs=Math.max(12,Math.min(22,n));store.set('aiFont',fs);y.style.fontSize=fs+'px'};
+  top.append(btn('b','‹ 뒤로',()=>{dlg.close();pickScope()}),btn('b','A−',()=>size(fs-1),'글자 작게'),btn('b','A+',()=>size(fs+1),'글자 크게'),btn('b x','✕ 닫기',()=>dlg.close()));
+  h.append(top,el('div','meta','주요 시장 마감 후 업데이트'),el('h2','',AIS[k]+' AI 분석'),el('div','meta',a?.headline?'기준일 '+a.date+' · 지표 '+a.n+'개 · 생성 '+kst(a.time)+' · '+a.model:'분석 미생성 — 마지막 생성: '+kst(a?.time)));h.children[1].style.marginTop='8px';
+  tabs.setAttribute('role','tablist');const go=t=>{for(const b of tabs.children)b.setAttribute('aria-selected',String(b.dataset.t===t));y.replaceChildren();TAB[t][1](y,k);dlg.scrollTop=0};
+  for(const t in TAB){const b=btn('',TAB[t][0],()=>go(t));b.dataset.t=t;b.setAttribute('role','tab');tabs.append(b)}
+  h.append(tabs);const m=window.mmCost;x.append(h,y);if(m)x.append(el('p','meta','이번 달 요금 $'+num(m.used,2)+' / 예상 잔액 $'+num(m.left,2)));size(fs);show(dlg,x);go(TAB[tab]?tab:'ai')}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('#cmp').open)compare.redraw();if($('#dlg').open)chart.redraw?.()},150)});
+const hs=decodeURIComponent(location.hash.slice(1)),find=s=>byKey.get(s)||all.find(c=>c.ids[0]===s)||every.find(c=>c.name===s);
+if(hs.startsWith('detail=')){const[k,v]=hs.slice(7).split(','),c=find(k);if(c)detail(c,v==='all')}
+if(hs.startsWith('nation=')){const[k,g]=hs.slice(7).split(',');if(FLAG[k]){nation=k;filter();if(g)[...document.querySelectorAll('h3')].find(e=>e.offsetParent&&e.textContent.startsWith(g))?.scrollIntoView()}}
+if(hs==='ai')pickScope();else if(hs.startsWith('ai=')){const[k,t]=hs.slice(3).split(',');if(AIS[k])analysis(k,t)}
+if(hs.startsWith('compare='))compare(hs.slice(8).split(',').map(find).filter(Boolean));
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1424"><title>잠긴 화면</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1424;color:#e8eefb;font:16px/1.5 system-ui,"Malgun Gothic",sans-serif}
+form{width:min(320px,calc(100vw - 48px));display:grid;gap:12px}form[hidden]{display:none}
+input,button{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #2a3a5c;background:#13203a;color:inherit;min-width:0}
+button{background:#338ced;border-color:#338ced;color:#fff;font-weight:600}button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:2px}p{margin:0;color:#ff7b7b;min-height:1.5em;font-size:14px}
+</style></head><body>
+<form id="f" hidden><label for="p">비밀번호</label><input name="username" value="macro" autocomplete="username" hidden>
+<input id="p" type="password" autocomplete="current-password" required><button id="b">열기</button><p id="m" role="alert"></p></form>
+<noscript>자바스크립트를 켜야 볼 수 있습니다.</noscript>
+<script id="blob" type="text/plain">__BLOB__</script>
+<script>(()=>{'use strict';
+// 비밀번호 -> PBKDF2 키 -> AES-GCM. 비밀번호는 저장하지 않고 키만 이 기기에 저장한다(웹: IndexedDB에 꺼낼 수 없는 키로, 앱: 앱 저장소)
+const $=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),app=window.MMApp,te=new TextEncoder,salt=un('__SALT__'),C=crypto.subtle;
+const imp=raw=>C.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+const b64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const unbox=async(key,b,use)=>{if(!C){const t=app.open(b64(b),use);if(!t)throw new DOMException('','OperationError');return t}return new Response(new Blob([await C.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:te.encode(use)},key,b.subarray(12))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
+const db=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('mm-lock',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('k',mode),r=fn(t.objectStore('k'));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=()=>no(t.error)}});
+async function saved(){if(app){const k=app.key();return k?C?imp(un(k)):k:null}return db('readonly',s=>s.get('key')).catch(()=>null)}
+async function forget(){if(app)app.save('');else await db('readwrite',s=>s.delete('key')).catch(()=>{})}
+async function show(key){
+  const html=await unbox(key,un($('blob').textContent),'page');
+  window.mmVault={view:async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return unbox(key,new Uint8Array(await r.arrayBuffer()),'view')},forget:async()=>{await forget();location.reload()}};
+  document.open();document.write(html);document.close();
+}
+const ask=m=>{$('f').hidden=false;$('m').textContent=m||'';$('b').disabled=false;$('p').focus()};
+$('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('m').textContent='';
+  try{
+    const pw=$('p').value.normalize('NFC').trim(),raw=await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:__ROUNDS__},await C.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']),256),key=await imp(raw);
+    await unbox(key,un($('blob').textContent),'page');
+    if(app)app.save(b64(new Uint8Array(raw)));else{await db('readwrite',s=>s.put(key,'key')).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+    await show(key);
+  }catch(x){ask(x.name==='OperationError'?'비밀번호가 맞지 않습니다.':'열지 못했습니다. 브라우저를 최신 버전으로 바꿔 주세요.');$('p').select()}};
+(async()=>{let key=null;
+  try{if(key=await saved())return await show(key)}catch(x){if(x.name==='OperationError')await forget();return ask(key&&x.name==='OperationError'?'비밀번호가 바뀌었습니다. 새 비밀번호를 넣어 주세요.':'')}
+  ask()})()})()</script></body></html>

@@ -1,0 +1,21 @@
+# 공개 저장소에는 코드만 올린다. 자료·화면·AI 분석은 vault.py가 암호화해 state 브랜치와 웹에만 올린다
+/data/
+/state/
+/site/
+/index.html
+/status.json
+# 이 PC에서만 보는 것: 요금, 직접 입력한 현물가(TrendForce)와 MMF, 예시 화면
+ai_budget.json
+*.local.*
+manual_prices.csv
+시안-*.html
+.env
+update.log
+*.tmp
+__pycache__/
+keystore/
+*.p12
+*.jks
+android/.gradle/
+android/**/build/
+android/local.properties
