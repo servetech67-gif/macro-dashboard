@@ -67,7 +67,17 @@ def salt_now():
 
 def private(path):
     """묶음에 넣지 않을 파일: 이 PC에서만 보는 값, 따로 잠근 요금 기록, 다시 만들 수 있는 것"""
-    return ".local." in path.name or path.name.startswith("ai_usage") or path.suffix == ".tmp"
+    return ".local." in path.name or path.name.startswith("ai_usage") or path.suffix == ".tmp" or u.pc_only(re.split(r"[^0-9A-Za-z]+", path.name))
+
+
+def public(html):
+    """이 PC에서만 보는 카드(재배포 금지 자료)를 뺀 화면. 갱신이 실패해 옛 화면을 다시 쓸 때도 새지 않게 잠그기 직전에 거른다."""
+    m = re.search(r'(<script id="data" type="application/json">)(.*?)(</script>)', html, re.S)
+    data = json.loads(m[2])
+    for s in data["sections"]:
+        for g in s["groups"]:
+            g["cards"] = [c for c in g["cards"] if not u.pc_only(c.get("ids"))]
+    return html[:m.start(2)] + json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + html[m.end(2):]
 
 
 def open_state():
@@ -84,12 +94,17 @@ def close():
     key = derive(salt)
     if (STATE / "state.bin").exists():
         unbox(key, (STATE / "state.bin").read_bytes()[20:], "state")  # 비밀번호가 어긋난 채 덮어쓰지 않는다
+    html = public((u.ROOT / "index.html").read_text(encoding="utf-8"))
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for p in [u.ROOT / n for n in KEEP] + sorted(u.DATA.rglob("*")):
-            if p.is_file() and not private(p):
+            if p.name == "index.html":
+                raw = html.encode()
+                info = tarfile.TarInfo("index.html")
+                info.size = len(raw)
+                tar.addfile(info, io.BytesIO(raw))
+            elif p.is_file() and not private(p):
                 tar.add(p, p.relative_to(u.ROOT).as_posix())
-    html = (u.ROOT / "index.html").read_text(encoding="utf-8")
     shutil.rmtree(SITE, ignore_errors=True)
     (SITE / "v").mkdir(parents=True)
 

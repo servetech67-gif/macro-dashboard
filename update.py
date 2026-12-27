@@ -442,6 +442,7 @@ EXT = {
     "IMFSILVER": ("IMF", lambda s: imf(s, "PSILVER"), "https://data.imf.org/en/datasets/IMF.RES:PCPS", "1차 상품 가격(PCPS) PSILVER, 월평균"),
     "FR2Y": ("프랑스 중앙은행", tec, "https://webstat.banque-france.fr/en/catalog/fm/FM.D.FR.EUR.FR2.BB.FRMOYTEC2.HSTA", "FM.D.FR.EUR.FR2.BB.FRMOYTEC2.HSTA, 2년 만기 고정 금리(TEC 2)"),
 }
+PC_ONLY = {"FR2Y", "FR10Y"}  # 재배포가 금지된 자료(CNO-TEC). 이 PC의 화면에서만 보이고 웹, 앱, AI 분석에는 넣지 않는다
 EXT |= china.SERIES
 EXT["JPPOLICY"] = ("BIS", lambda s: china.policy("JP", date(1998, 9, 9), s), "https://data.bis.org/topics/CBPOL",
                    "정책금리 WS_CBPOL D.JP (무담보 콜금리 유도 목표. 0~0.1% 목표는 0.05%로 적고, 정책금리가 없던 2013-04~2016-09는 값이 없다)")
@@ -595,8 +596,13 @@ def local_manual():
     write("data/manual.local.js", f"window.mmManual={json.dumps({'cards': out, 'bad': bad}, ensure_ascii=False, separators=(',', ':'))}\n")
 
 
+def pc_only(ids):
+    return not PC_ONLY.isdisjoint(ids or ())
+
+
 def build(key, now):
-    ids = sorted({s for _, _, gs in LAYOUT for _, cs in gs for c in cs if c[1] for s in c[1].ids if not s.startswith("TSY")} | set(signals.EXTRA))
+    layout = [(t, code, [(g, [c for c in cs if not (on_actions() and c[1] and pc_only(c[1].ids))]) for g, cs in gs]) for t, code, gs in LAYOUT]
+    ids = sorted({s for _, _, gs in layout for _, cs in gs for c in cs if c[1] for s in c[1].ids if not s.startswith("TSY")} | set(signals.EXTRA))
     try:
         meta = json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -631,7 +637,7 @@ def build(key, now):
         raise RuntimeError(f"{len(ids)}개 중 {len(heavy)}개 수신 실패 (예: {s} {errors[s]})")
 
     sections, missing = [], []
-    for title, code, groups in LAYOUT:
+    for title, code, groups in layout:
         out = []
         for gname, specs in groups:
             cards = []
@@ -639,7 +645,7 @@ def build(key, now):
                 legs = getattr(spec[1], "legs", {})
                 bad = {i: errors[i] for i in spec[1].ids if i in errors}
                 nokey = bad and all("가 없습니다" in e for e in bad.values())  # 키를 아직 넣지 않은 지표는 카드에만 표시한다
-                why = (("·".join(legs[i] for i in bad) + " ") if legs and bad else "") + ("API 키 등록 대기" if nokey else "갱신 실패") if bad else ""
+                why = "갱신 멈춤" if nokey else (("·".join(legs[i] for i in bad) + " ") if legs else "") + "갱신 실패" if bad else ""
                 try:
                     cards.append(card(spec, data, updated, code, meta["yahoo"]) | {k: v for k, v in extra.get(spec[1].ids[0], {}).items() if v})
                     if spec[0] in NEW:
@@ -648,9 +654,13 @@ def build(key, now):
                         cards[-1]["sub"] = SUB[spec[0]]
                     if legs:
                         cards[-1]["day"] = "기준일 " + cards[-1]["date"]
+                    if pc_only(spec[1].ids):
+                        cards[-1]["how"] += ". 재배포 금지 자료라 이 PC의 화면에서만 보인다"
                     if bad:
                         cards[-1]["err"] = why
-                        if not nokey:
+                        if nokey:
+                            cards[-1]["stop"] = True
+                        else:
                             missing.append(f"{title} {spec[0]}")
                 except Exception as e:
                     if bad or legs:  # 저장된 값도 없으면 값 없이 '미확인'과 이유만 보인다
@@ -666,7 +676,7 @@ def build(key, now):
         sections.append({"name": title, "code": code, "groups": out})
     for s, e in errors.items():
         log(f"일부 실패: {s}: {e}")
-    specs = {c[1].key: (c[0], c[1], c[2], c[3]) for _, _, gs in reversed(LAYOUT) for _, cs in gs for c in cs if c[1]}
+    specs = {c[1].key: (c[0], c[1], c[2], c[3]) for _, _, gs in reversed(layout) for _, cs in gs for c in cs if c[1]}
     try:
         analysis = signals.build(data, now.date(), specs)
     except Exception as e:

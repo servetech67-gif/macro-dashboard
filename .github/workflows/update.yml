@@ -55,7 +55,6 @@ jobs:
         env:
           FRED_API_KEY: ${{ inputs.test_failure && 'invalid' || secrets.FRED_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
-          BDF_API_KEY: ${{ secrets.BDF_API_KEY }}
       - name: AI 분석
         id: ai
         continue-on-error: true

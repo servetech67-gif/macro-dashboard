@@ -64,7 +64,7 @@ def material(payload, scope):
     for s in payload["sections"]:
         for g in s["groups"]:
             for c in g["cards"]:
-                if c.get("pending") or c.get("err") or scope != "ALL" and c["code"] != scope:
+                if c.get("pending") or c.get("err") or u.pc_only(c.get("ids")) or scope != "ALL" and c["code"] != scope:
                     continue
                 p = c["pts"]
                 step = (p[-1][1] / p[-2][1] - 1) * 100 if c["mode"] == "pct" and len(p) > 1 and p[-2][1] else p[-1][1] - p[-2][1] if len(p) > 1 else 0
