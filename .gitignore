@@ -19,3 +19,7 @@ keystore/
 android/.gradle/
 android/**/build/
 android/local.properties
+
+# 이 PC에만 두는 문서
+/CLAUDE.md
+/CHANGELOG.md
