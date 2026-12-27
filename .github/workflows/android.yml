@@ -64,9 +64,17 @@ jobs:
         run: bash android/smoke.sh macro-monitor.apk
         env:
           WEB_PASSWORD: ${{ secrets.WEB_PASSWORD }}
+      - uses: actions/upload-artifact@v7 # 비밀번호로 잠근 화면 사진. 여는 법: openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:WEB_PASSWORD -in ui.enc | tar x
+        if: always()
+        with:
+          name: ui-locked
+          path: ui.enc
+          retention-days: 1
+          if-no-files-found: ignore
 
   release:
     needs: smoke
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

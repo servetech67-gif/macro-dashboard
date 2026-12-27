@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 에뮬레이터에서 설치, 잠금 화면, 온라인·오프라인 화면, 갱신 지연 알림을 확인한다 (CI 전용).
-# 저장소가 공개라 화면 사진은 로그나 아티팩트에 남기지 않는다. WEB_PASSWORD가 필요하다.
+# 저장소가 공개라 화면 사진은 WEB_PASSWORD로 잠근 ui.enc로만 내보낸다.
 set -Eeuo pipefail
 trap 'echo "실패: $LINENO행: $BASH_COMMAND"' ERR
 APK=$1
@@ -25,7 +25,8 @@ for ((i = 0; ; i++)); do
   sleep 3
 done
 echo "통과: 에뮬레이터 부팅"
-adb root > /dev/null; sleep 3; adb wait-for-device
+for i in 1 2 3 4 5; do adb root > /dev/null 2>&1 && break; sleep 3; done # 부팅 직후에는 한두 번 실패할 수 있다
+sleep 3; adb wait-for-device
 
 wait_for() { # 설명, 초, 명령
   local what=$1 sec=$2; shift 2
@@ -56,6 +57,12 @@ start
 wait_for "온라인 화면" 90 ui_has "투자 권유가 아니다"
 wait_for "화면 사본 저장" 30 adb shell test -s /data/data/$PKG/files/last.html
 if adb shell grep -q sections /data/data/$PKG/files/last.html; then echo "실패: 사본이 잠겨 있지 않음"; exit 1; fi
+
+# 실제 앱에서 창을 눌러 열고 닫는다 (일반 폰, 폴드 펼친 화면)
+mkdir -p shots/ui; python3 -m pip install -q --break-system-packages pillow
+UI=0; python3 android/ui_test.py shots/ui || UI=1
+tar -C shots -c ui | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -pass env:WEB_PASSWORD -out ui.enc
+[ $UI = 0 ] || { echo "실패: 창 시험"; exit 1; }
 
 adb shell cmd connectivity airplane-mode enable
 sleep 3

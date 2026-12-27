@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
@@ -21,6 +22,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -79,7 +81,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
 
         refresh = new SwipeRefreshLayout(this);
-        refresh.addView(web);
+        // 크기를 적지 않으면 wrap_content가 되고, 그러면 WebView가 화면 높이(vh)를 0으로 계산해 창이 접힌다
+        refresh.addView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         refresh.setOnRefreshListener(this::load);
         // 페이지 안의 표를 위로 되감는 동작이 새로고침으로 잡히지 않게 한다.
         web.setOnTouchListener((v, e) -> {
@@ -95,7 +98,7 @@ public class MainActivity extends Activity {
         refresh.setOnChildScrollUpCallback((p, c) -> innerScroll || web.getScrollY() > 0);
 
         FrameLayout root = new FrameLayout(this);
-        root.addView(refresh);
+        root.addView(refresh, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener((v, i) -> {
                 Insets b = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -105,11 +108,29 @@ public class MainActivity extends Activity {
         }
         setContentView(root);
 
+        if (Build.VERSION.SDK_INT >= 33) { // 안드로이드 16부터는 onBackPressed가 불리지 않는다
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+        }
+
         StaleWorker.schedule(this);
         if (Build.VERSION.SDK_INT >= 33 && state == null
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+    }
+
+    @Override
+    @SuppressLint("GestureBackNavigation") // 안드로이드 12 이하용. 13부터는 위에서 등록한 back()이 불린다
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        back();
+    }
+
+    /** 페이지에 열린 창이 있으면 그 창만 닫고, 없으면 앱을 뒤로 보낸다. */
+    private void back() {
+        web.evaluateJavascript("!!(window.mmBack&&mmBack())", closed -> {
+            if (!"true".equals(closed)) moveTaskToBack(true);
+        });
     }
 
     @Override

@@ -58,4 +58,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `StaleWorker`: 매일 09:00 KST 무렵 `status.json`의 `updated`만 읽어 2일을 넘으면 하루 한 번 알린다. 판정 알림은 없앴다.
 - 빌드는 `.github/workflows/android.yml`에서만 한다. versionCode는 실행 번호 + 100이다. 워크플로 파일 이름을 바꾸거나 저장소를 다시 만들면 이미 나간 번호보다 크게 맞춘다.
 - 서명 키는 `keystore/`(git 제외)와 Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`에 있다. 교체하면 기존 설치본을 업데이트할 수 없다.
-- 에뮬레이터 시험(`smoke.sh`)의 화면 사진은 아티팩트로 올리지 않는다.
+- WebView는 크기를 `match_parent`로 적어 넣는다. 적지 않으면 `wrap_content`가 되어 페이지의 vh가 0이 되고 창이 접힌다. 웹의 창 높이도 vh가 아니라 `setH()`가 잰 `--H`를 쓴다.
+- 뒤로 가기는 페이지의 `window.mmBack()`을 불러 맨 위 창만 닫고, 열린 창이 없으면 앱을 뒤로 보낸다. 창은 반드시 `show()`로 연다.
+- 에뮬레이터 시험은 `smoke.sh`, 창을 직접 눌러 보는 시험은 `ui_test.py`(일반 폰·폴드 펼친 화면)다. 화면 사진은 `WEB_PASSWORD`로 잠근 `ui.enc`로만 내보낸다.
