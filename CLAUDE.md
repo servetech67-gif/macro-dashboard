@@ -33,7 +33,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 19:30 | 월~금 | 직전에 받음 | 한국, 일본 (그날 장) |
 | 19:40 | 월~금 | 직전에 받음 | 중국 (그날 장) |
 
-- 시각은 `workflow/update.yml`의 cron(UTC)과 `ai.py`의 `SCHEDULE` 두 곳에 있다. 함께 고친다. GitHub 예약 실행은 늦을 수 있고, 밀린 분석은 다음 실행이 채운다.
+- 시각은 `.github/workflows/update.yml`의 cron(UTC)과 `ai.py`의 `SCHEDULE` 두 곳에 있다. 함께 고친다. GitHub 예약 실행은 늦을 수 있고, 밀린 분석은 다음 실행이 채운다.
 - 분석 직전에 지표를 새로 받는다(20분 안에 받은 것이면 그대로 쓴다). 받지 못하면 분석을 만들지 않고 마지막 분석을 둔다.
 - 그 나라 장이 쉰 날은 건너뛴다. 종합은 다섯 나라 중 한 곳이라도 열렸으면 만들고, 쉰 나라는 요약 첫머리와 그 나라 칸에 휴장이라고 적는다. `python ai.py KR`처럼 범위를 적으면 휴장일에도 만든다.
 - 휴장일은 `holidays.json`에 있다. 해마다 12월에 거래소 공지(한국은 open.krx.co.kr의 휴장일 조회)로 다음 해를 넣고 `until`을 고친다(만료 30일 전부터 메일이 한 번 간다). 유럽은 TARGET 휴무일이다. 임시 공휴일은 직접 넣는다.
@@ -48,7 +48,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `ci.sh open|close`: Actions에서 `state` 브랜치를 풀고 다시 잠가 올린다. 비밀번호가 다르면 멈추고 아무것도 덮어쓰지 않는다.
 - 비밀번호를 바꿀 때: PC에서 `.env`와 Secret을 바꾸고 `state/`를 새로 만들어 올린다. 기기마다 다시 넣어야 한다.
 
-같은 스크립트를 두 곳에서 따로 돌린다. PC는 작업 스케줄러 `macro-dashboard`(지금은 08:00만, 배포할 때 14:00·19:20을 더한다. 푸시하지 않음), 웹은 `.github/workflows/update.yml`이다.
+같은 스크립트를 두 곳에서 따로 돌린다. PC는 작업 스케줄러 `macro-dashboard`(매일 08:00·14:00·19:20, 지표만. AI 분석은 만들지 않고 푸시하지 않음), 웹은 `.github/workflows/update.yml`이다.
 
 수신이 실패하면 종료 코드 1로 끝나고 마지막 정상 화면에 실패 표시만 붙인다. `status.json`의 `updated`는 언제나 마지막 정상 갱신 시각이다. 한 시리즈만 끊기면 그 카드에 "미확인"과 마지막 값·기준일을 보인다. 60일 비활동으로 예약이 꺼지는 것은 매 실행의 빈 커밋으로 막는다.
 
