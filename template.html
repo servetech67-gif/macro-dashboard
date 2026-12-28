@@ -20,6 +20,7 @@ header{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px 
 h1{font-size:calc(18px*var(--z,1));font-weight:600;margin:0;line-height:1.2;white-space:nowrap}.ver{font-size:calc(11px*var(--z,1));color:var(--sub);white-space:nowrap}.ver b{font-weight:600;color:var(--ink)}#when{margin-left:auto}#when .l{display:inline}#when .s{display:none}.az{display:flex;gap:3px;margin-left:4px}.az button{position:relative;width:26px;height:15px;border:1px solid var(--line);border-radius:5px;background:var(--card);font-size:calc(11px*var(--z,1));line-height:1;padding:0}.az button:disabled{opacity:.4}.az button::after{content:"";position:absolute;inset:-4px -1px}
 @media(max-width:560px){#when .l{display:none}#when .s{display:inline}}
 .ib{width:32px;height:24px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--card);position:relative;padding:0}.ib svg.i{width:16px;height:16px}.ib::after{content:"";position:absolute;inset:-3px -1px}
+#live{width:auto;padding:0 8px;color:inherit;text-decoration:none;white-space:nowrap;font-size:calc(12px*var(--z,1))}#live[hidden]{display:none}
 .ib[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .seg{display:flex;gap:4px;margin-right:4px}
 .badge{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font-size:calc(10px*var(--z,1));line-height:16px;min-width:16px;border-radius:8px;padding:0 4px}
@@ -86,7 +87,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--page);co
 <header><div class="wrap">
 <div class="r1"><h1>거시경제 모니터링</h1>
 <div class="seg" id="view" role="group" aria-label="보기 전환"></div>
-<button class="ib" id="alarm" title="알림" aria-label="알림"></button><button class="ib" id="reload" title="가장 최근 자료 다시 불러오기" aria-label="새로고침"></button></div>
+<a class="ib" id="live" href="live.html#in" title="실시간 시세 (TradingView)" hidden>실시간</a><button class="ib" id="alarm" title="알림" aria-label="알림"></button><button class="ib" id="reload" title="가장 최근 자료 다시 불러오기" aria-label="새로고침"></button></div>
 <div class="r2"><div class="ver" id="ver"></div><div class="ver" id="when" role="status"></div><div class="az" id="az" role="group" aria-label="글자 크기"></div></div>
 <div class="r3"><div class="search"><input id="q" type="search" placeholder="지표 찾기" aria-label="지표 찾기"></div><div id="flags" style="display:flex;gap:4px" role="group" aria-label="나라 고르기"></div></div>
 </div></header>
@@ -146,6 +147,8 @@ const aiLast=Object.values(D.ai||{}).filter(a=>a.headline).map(a=>a.time).sort()
 let zs=store.get('font',100);const setZ=n=>{zs=Math.max(80,Math.min(140,n));document.documentElement.style.setProperty('--z',zs/100);store.set('font',zs);const[a,b]=$('#az').children;a.disabled=zs<=80;b.disabled=zs>=140;a.title=b.title='글자 크기 '+zs+'%'};
 $('#az').append(btn('','A−',()=>setZ(zs-10),'글자 작게'),btn('','A+',()=>setZ(zs+10),'글자 크게'));setZ(zs);
 $('.search').prepend(icon('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14','M16 16l4.5 4.5'));
+// 실시간 시세 화면. 앱에서는 여는 키가 없는 별도 창(MMApp.live)으로만 연다. 그 기능이 없는 옛 앱과 PC 화면에는 단추가 없다
+{const a=$('#live'),app=window.MMApp;a.hidden=location.protocol==='file:'||!!app&&!app.live;if(app)a.onclick=e=>{e.preventDefault();app.live()}}
 $('#alarm').append(BELL());$('#reload').append(icon('M20 11a8 8 0 1 0-2.3 6','M20 5v6h-6'));
 // 웹: 브라우저에 남은 사본을 건너뛰고 새로 받은 뒤 다시 연다. PC 파일은 그대로 다시 읽는다
 $('#reload').onclick=async()=>{const b=$('#reload');if(location.protocol.startsWith('http')){b.disabled=true;$('#when').textContent='불러오는 중…';try{const r=await fetch(location.href.split('#')[0],{cache:'reload'});if(!r.ok)throw 0;await r.text()}catch{b.disabled=false;$('#when').textContent='연결하지 못했습니다';setTimeout(whenText,3000);return}}location.reload()};

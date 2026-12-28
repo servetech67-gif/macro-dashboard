@@ -122,6 +122,7 @@ def close():
     # 갱신 시각만 잠그지 않는다. 앱이 비밀번호 없이도 갱신 지연을 알 수 있다
     updated = json.loads((u.ROOT / "status.json").read_text(encoding="utf-8"))["updated"]
     (SITE / "status.json").write_text(json.dumps({"updated": updated}) + "\n", encoding="utf-8", newline="\n")
+    shutil.copy(u.ROOT / "live.html", SITE / "live.html")  # 트레이딩뷰 위젯만 있는 공개 화면. 잠그지 않는다
     STATE.mkdir(exist_ok=True)
     (STATE / "state.bin").write_bytes(MAGIC + salt + box(key, buf.getvalue(), "state"))
     if (u.DATA / "ai_usage.enc").exists():
@@ -131,7 +132,7 @@ def close():
 
 def check(key, page):
     """올리기 직전 확인: 정해진 파일만 있고, 잠금 화면이 다시 열리며, 원본이 남아 있지 않다."""
-    extra = [p for d in (SITE, STATE) for p in d.rglob("*") if p.is_file() and not re.fullmatch(r"site/(index\.html|status\.json|v/[0-9a-f]{24}\.bin)|state/(state\.bin|ai_usage\.enc)", p.relative_to(u.ROOT).as_posix())]
+    extra = [p for d in (SITE, STATE) for p in d.rglob("*") if p.is_file() and not re.fullmatch(r"site/(index\.html|live\.html|status\.json|v/[0-9a-f]{24}\.bin)|state/(state\.bin|ai_usage\.enc)", p.relative_to(u.ROOT).as_posix())]
     shell = (SITE / "index.html").read_text(encoding="utf-8")
     blob = re.search(r'<script id="blob" type="text/plain">([^<]+)</script>', shell)
     if extra or not blob or unbox(key, base64.b64decode(blob[1]), "page") != page.encode() or '"sections"' in shell:
