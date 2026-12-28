@@ -28,7 +28,7 @@ footer{padding:14px 2px 0;font-size:12px;color:var(--sub)}footer a{color:#8fc3ff
 // 네이버는 링크만 둔다. 숫자를 가져오지 않는다
 const CFD='실시간 CFD',ON='실시간',G=[['환율',[['FX_IDC:USDKRW','원/달러',ON],['FX:USDJPY','엔/달러',ON],['FX:EURUSD','유로/달러',ON],['FX_IDC:USDCNY','위안/달러',ON],['PEPPERSTONE:USDX','달러인덱스',CFD]]],
 ['원자재',[['OANDA:XAUUSD','금',CFD],['OANDA:XAGUSD','은',CFD],['TVC:USOIL','WTI',CFD],['TVC:UKOIL','브렌트유',CFD]]],
-['지수',[['FOREXCOM:SPXUSD','S&P500',CFD],['FOREXCOM:NSXUSD','나스닥 100',CFD],['OANDA:JP225USD','닛케이225',CFD]]],
+['지수',[['FOREXCOM:SPXUSD','S&P500',CFD],['FOREXCOM:NSXUSD','나스닥 100',CFD],['FOREXCOM:DJI','다우존스',CFD],['FOREXCOM:US2000','러셀 2000',CFD],['OANDA:JP225USD','닛케이225',CFD]]],
 ['코인',[['BITSTAMP:BTCUSD','비트코인',ON],['BITSTAMP:ETHUSD','이더리움',ON]]]];
 const TV='https://www.tradingview-widget.com',m=document.getElementById('m'),b=document.getElementById('b'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e},say=t=>b.replaceChildren(el('p','',t));
 document.getElementById('back').onclick=e=>{if(history.length>1&&location.hash==='#in'){e.preventDefault();history.back()}};

@@ -11,7 +11,7 @@ import websocket
 
 PKG = "com.servetech.macromonitor"
 WIDGET = "https://www.tradingview-widget.com"
-CARDS, MOST = 14, 8  # 종목 수, 한꺼번에 띄우는 위젯 수의 한도
+CARDS, MOST = 16, 8  # 종목 수, 한꺼번에 띄우는 위젯 수의 한도
 
 
 def adb(*a):
