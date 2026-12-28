@@ -4,26 +4,56 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#0b1424"><title>실시간 시세</title>
 <style>
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:#0b1424;color:#e8eefb;font:14px/1.45 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
-header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #2a3a5c}h1{margin:0;font-size:17px;flex:1}
-header a{color:inherit;text-decoration:none;border:1px solid #2a3a5c;border-radius:8px;background:#13203a;padding:5px 12px}a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-main{flex:1;min-height:0;overflow:auto;width:100%;max-width:760px;margin:0 auto;}iframe{display:block;width:100%;height:890px;zoom:.88;border:0;color-scheme:light}
-footer{word-break:keep-all;padding:6px 12px 8px;font-size:12px;color:#a3b3cf;border-top:1px solid #2a3a5c}footer a{color:#8fc3ff}p{margin:0;padding:24px 16px}
+/* 색과 카드 모양은 원래 화면(template.html)과 같다 */
+:root{color-scheme:dark;--page:#0b1424;--card:#13203a;--line:#2a3b5e;--ink:#eaf0fb;--sub:#a3b3cf;--accent:#338ced}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--page);color:var(--ink);font:14px/1.45 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:17px;flex:1}a{color:inherit}a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#back{text-decoration:none;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:5px 12px}
+main{flex:1;min-height:0;overflow:auto;overflow-anchor:none;padding:10px 12px 16px}main>*{max-width:860px;margin-left:auto;margin-right:auto}
+#naver{display:block;text-align:center;text-decoration:none;font-size:15px;font-weight:600;border-radius:10px;background:var(--accent);color:#fff;padding:10px 12px}
+h2{font-size:17px;font-weight:600;margin:18px 0 7px}h2 span{font-size:12px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:2px 9px;margin-left:8px;vertical-align:2px}
+.grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
+.card{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.hd{display:flex;flex-wrap:wrap;gap:0 9px;align-items:baseline;padding:10px 14px 0}h3{margin:0;font-size:23px;line-height:1.3;font-weight:700}.st{font-size:12px;color:#6fe0b0;white-space:nowrap}
+.bx iframe{display:block;max-width:none;border:0;color-scheme:light}
+footer{padding:14px 2px 0;font-size:12px;color:var(--sub)}footer a{color:#8fc3ff}p{margin:0;padding:24px 4px}
 </style></head><body>
 <header><a id="back" href="./">‹ 뒤로</a><h1>실시간 시세</h1></header>
-<main id="m"><noscript><p>자바스크립트를 켜야 볼 수 있습니다.</p></noscript></main>
-<footer><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a> 제공 시세 · 상승 초록, 하락 빨강<br>CFD는 해당 지수·선물과 값이 다를 수 있습니다. 투자 권유가 아닙니다.</footer>
+<main id="m"><a id="naver" href="https://m.stock.naver.com/domestic" target="_blank" rel="noopener noreferrer">코스피·코스닥 보기 (네이버 증권)</a>
+<div id="b"><noscript><p>자바스크립트를 켜야 볼 수 있습니다.</p></noscript></div>
+<footer><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a> 제공 시세 · 상승 초록, 하락 빨강<br>CFD는 해당 지수·선물과 값이 다를 수 있습니다. 투자 권유가 아닙니다.</footer></main>
 <script>(()=>{'use strict';
-// 비밀번호 없이 열리는 화면. 우리 자료, AI 분석, 키움 시세를 넣지 않는다. 트레이딩뷰 공식 위젯(Market Overview) 하나만 띄운다.
+// 비밀번호 없이 열리는 화면. 우리 자료, AI 분석, 키움 시세를 넣지 않는다. 종목마다 트레이딩뷰 공식 위젯(Mini Chart)을 하나씩 띄운다.
 // 이 주소는 잠긴 화면과 출처(origin)가 같다. 위젯 스크립트를 직접 넣으면 저장된 여는 키를 쓸 수 있으므로 다른 출처의 틀(iframe)로만 띄운다.
-const S=[['FX_IDC:USDKRW','원/달러 · 실시간 외환 호가'],['FX:USDJPY','엔/달러 · 실시간 외환 호가'],['FX:EURUSD','유로/달러 · 실시간 외환 호가'],['FX_IDC:USDCNY','위안/달러 · 실시간 외환 호가'],
-['PEPPERSTONE:USDX','달러인덱스 · 실시간 CFD'],['OANDA:XAUUSD','금 · 실시간 현물 CFD'],['OANDA:XAGUSD','은 · 실시간 현물 CFD'],['TVC:USOIL','WTI · 실시간 CFD'],['TVC:UKOIL','브렌트유 · 실시간 CFD'],
-['FOREXCOM:SPXUSD','S&P500 · 실시간 CFD'],['FOREXCOM:NSXUSD','나스닥 100 · 실시간 CFD'],['OANDA:JP225USD','닛케이225 · 실시간 CFD'],['BITSTAMP:BTCUSD','비트코인 · 실시간 거래소'],['BITSTAMP:ETHUSD','이더리움 · 실시간 거래소']];
-const m=document.getElementById('m'),say=t=>{const p=document.createElement('p');p.textContent=t;m.replaceChildren(p)};
+// 네이버는 링크만 둔다. 숫자를 가져오지 않는다
+const CFD='실시간 CFD',ON='실시간',G=[['환율',[['FX_IDC:USDKRW','원/달러',ON],['FX:USDJPY','엔/달러',ON],['FX:EURUSD','유로/달러',ON],['FX_IDC:USDCNY','위안/달러',ON],['PEPPERSTONE:USDX','달러인덱스',CFD]]],
+['원자재',[['OANDA:XAUUSD','금',CFD],['OANDA:XAGUSD','은',CFD],['TVC:USOIL','WTI',CFD],['TVC:UKOIL','브렌트유',CFD]]],
+['지수',[['FOREXCOM:SPXUSD','S&P500',CFD],['FOREXCOM:NSXUSD','나스닥 100',CFD],['OANDA:JP225USD','닛케이225',CFD]]],
+['코인',[['BITSTAMP:BTCUSD','비트코인',ON],['BITSTAMP:ETHUSD','이더리움',ON]]]];
+const TV='https://www.tradingview-widget.com',m=document.getElementById('m'),b=document.getElementById('b'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e},say=t=>b.replaceChildren(el('p','',t));
 document.getElementById('back').onclick=e=>{if(history.length>1&&location.hash==='#in'){e.preventDefault();history.back()}};
 // 옛 앱은 여는 키를 꺼내는 다리(MMApp)를 모든 틀에 열어 둔다. 그 안에서는 위젯을 띄우지 않는다
 if(window.MMApp)return say('이 화면은 새 버전 앱에서 볼 수 있습니다.');
-const show=()=>{if(!navigator.onLine)return say('인터넷에 연결되면 시세가 보입니다.');
-  const f=document.createElement('iframe');f.title='실시간 시세 (TradingView)';f.referrerPolicy='no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-  f.src='https://www.tradingview-widget.com/embed-widget/market-overview/?locale=kr#'+encodeURIComponent(JSON.stringify({width:'100%',height:'100%',showChart:false,tabs:[{title:'전체',symbols:S.map(([s,d])=>({s,d}))}],showSymbolLogo:false,isTransparent:true,colorTheme:'dark'}));m.replaceChildren(f)};
+// 기기의 글자 배율(안드로이드 앱의 WebView는 글자만 키운다). 보통은 1
+const Z=(()=>{const e=el('i');e.style.fontSize='100px';document.body.append(e);const z=parseFloat(getComputedStyle(e).fontSize)/100;e.remove();return z||1})();
+// 위젯은 글자 크기를 고를 수 없다. 글자가 잘리지 않는 가장 좁은 폭으로 띄우고 카드 폭에 맞춰 통째로 확대한다
+const W=Math.ceil(Math.max(80+84*Z,30+114*Z)),H=Z<1.03?104:Math.ceil(50+75*Z),MAX=8,AT_ONCE=2;
+let stop=()=>{},wide=0;
+function show(){stop();wide=innerWidth;if(!navigator.onLine)return say('인터넷에 연결되면 시세가 보입니다.');
+  const cells=[],at=m.scrollTop;b.style.setProperty('--n',innerWidth>=600?2:1);
+  b.replaceChildren(...G.map(([title,list])=>{const s=el('section'),h=el('h2','',title),g=el('div','grid');h.append(el('span','',list.length+'개'));
+    for(const[symbol,name,kind]of list){const e=el('div','card'),d=el('div','hd'),x=el('div','bx');d.append(el('h3','',name),el('span','st',kind));e.append(d,x);g.append(e);cells.push({e,x,symbol,name})}s.append(h,g);return s}));
+  const k=Math.min(cells[0].x.clientWidth/W,3);for(const c of cells)c.x.style.height=Math.ceil(H*k)+'px';m.scrollTop=at;
+  // 폰에 무리가 가지 않게 보이는 카드만 두 개씩 차례로 불러오고, 멀리 지나간 카드는 내린다. 한꺼번에 띄우는 것은 많아야 MAX개다. 위젯에서는 "준비됨" 신호만 받는다
+  const far=c=>{const r=c.e.getBoundingClientRect(),v=m.getBoundingClientRect();return Math.max(v.top-r.bottom,r.top-v.bottom)}; // 0보다 작으면 보이는 카드
+  const drop=c=>{clearTimeout(c.busy);c.busy=0;c.f?.remove();c.f=null;delete c.e.dataset.on},done=c=>{clearTimeout(c.busy);c.busy=0;next()};
+  const next=()=>{const h=m.clientHeight;for(const c of cells)c.d=far(c);for(const c of cells)if(c.f&&c.d>h*.6)drop(c);
+    for(const c of cells.filter(c=>c.d<60&&!c.f).sort((a,b)=>a.d-b.d)){if(cells.filter(c=>c.busy).length>=AT_ONCE)break;
+      const up=cells.filter(c=>c.f);if(up.length>=MAX){const o=up.sort((a,b)=>b.d-a.d)[0];if(o.d<=c.d)break;drop(o)}
+      const f=c.f=el('iframe');f.title=c.name+' 시세 (TradingView)';f.referrerPolicy='no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');f.style.cssText='width:'+W+'px;height:'+H+'px;transform-origin:0 0;transform:scale('+k+')';
+      f.src=TV+'/embed-widget/mini-symbol-overview/?locale=kr#'+encodeURIComponent(JSON.stringify({symbol:c.symbol,width:'100%',height:H,dateRange:'1D',isTransparent:true,colorTheme:'dark'}));c.busy=setTimeout(()=>done(c),8000);c.x.append(f)}};
+  let t;const soon=()=>{clearTimeout(t);t=setTimeout(next,150)};m.addEventListener('scroll',soon,{passive:true});
+  const hear=e=>{if(e.origin!==TV||!/^tv-widget-(ready|no-data|load)$/.test(e.data?.name))return;const c=cells.find(c=>c.f?.contentWindow===e.source);if(c){c.e.dataset.on='1';done(c)}};addEventListener('message',hear);
+  stop=()=>{clearTimeout(t);m.removeEventListener('scroll',soon);removeEventListener('message',hear);cells.forEach(drop);stop=()=>{}};next()}
+let r;addEventListener('resize',()=>{clearTimeout(r);r=setTimeout(()=>{if(innerWidth!==wide)show()},200)}); // 폴드를 펴고 접을 때
 addEventListener('online',show);addEventListener('offline',show);show()})()</script></body></html>
