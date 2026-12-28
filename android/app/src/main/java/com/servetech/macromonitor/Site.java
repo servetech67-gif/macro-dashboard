@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 final class Site {
     static final String HOST = "servetech67-gif.github.io";
     static final String PAGE = "https://" + HOST + "/macro-dashboard/";
+    static final String LIVE = PAGE + "live.html";
     private static final String STATUS = PAGE + "status.json";
 
     private Site() {}

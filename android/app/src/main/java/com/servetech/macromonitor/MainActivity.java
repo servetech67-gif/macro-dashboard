@@ -218,6 +218,12 @@ public class MainActivity extends Activity {
             Site.prefs(MainActivity.this).edit().putString("key", key).commit();
         }
 
+        /** 실시간 시세 창을 연다. 키가 없는 별도 프로세스다. */
+        @JavascriptInterface
+        public void live() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, LiveActivity.class)));
+        }
+
         /** 화면에서 WebCrypto를 쓸 수 없을 때(오프라인 사본 등) 대신 연다. 열지 못하면 빈 글. */
         @JavascriptInterface
         public String open(String box, String use) {

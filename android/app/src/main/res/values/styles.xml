@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="page">#F5F6F7</color>
+    <color name="live">#0B1424</color>
     <color name="icon_background">#17324D</color>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/page</item>
         <item name="android:statusBarColor">@color/page</item>
         <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="LiveTheme" parent="AppTheme">
+        <item name="android:windowBackground">@color/live</item>
+        <item name="android:statusBarColor">@color/live</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

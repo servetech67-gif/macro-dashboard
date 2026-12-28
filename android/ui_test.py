@@ -10,6 +10,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import live_test
+
 PKG = "com.servetech.macromonitor"
 SHOTS = Path(sys.argv[1])
 SIZES = [("phone", 1080, 2400, 420), ("fold", 1812, 2176, 420)]  # 일반 폰, 폴드 펼친 화면
@@ -86,6 +88,40 @@ def back(what):
     report(front() and bool(find(fab, 10)) and not find(closer, 0), f"[{size}] {what}: 뒤로 가기로 창만 닫힘")
 
 
+def on_top(name):
+    return any("topResumedActivity" in x and PKG + "/." + name in x for x in adb("shell", "dumpsys", "activity", "activities").decode().splitlines())
+
+
+def wait_top(name, sec=15):
+    end = time.time() + sec
+    while not on_top(name) and time.time() < end:
+        time.sleep(1)
+    return on_top(name)
+
+
+def live():
+    """실시간 창: 버튼으로 열기, 분리 확인, 뒤로 가기(기기 버튼과 화면의 "뒤로")"""
+    for way in ("기기 뒤로 가기", "화면의 뒤로"):
+        home()
+        n = find(lambda n: n[0] == "실시간")
+        if not n:
+            return report(False, f"[{size}] 실시간 버튼을 찾지 못함")
+        tap(n)
+        if not report(wait_top("LiveActivity"), f"[{size}] 실시간 버튼으로 창 열림"):
+            return
+        try:
+            if way == "기기 뒤로 가기":
+                live_test.isolated(report, size)
+                (SHOTS / f"{size}_live.png").write_bytes(adb("exec-out", "screencap", "-p"))
+                adb("shell", "input", "keyevent", "BACK")
+            else:
+                live_test.press_back_link()
+        except Exception as e:  # 값이 섞일 수 있어 종류만 적는다
+            report(False, f"[{size}] 실시간 창 시험 중단: {type(e).__name__} {e if isinstance(e, RuntimeError) else ''}")
+            adb("shell", "input", "keyevent", "BACK")
+        report(wait_top("MainActivity") and bool(find(fab, 10)) and not find(closer, 0), f"[{size}] {way}: 원래 화면으로 돌아옴")
+
+
 def home():
     """창이 남아 있으면 앱을 다시 띄워 첫 화면에서 시작한다"""
     if find(fab, 0) and not find(closer, 0):
@@ -116,6 +152,7 @@ for size, wide, high, dpi in SIZES:
     home()
     (SHOTS / f"{size}_main.png").write_bytes(adb("exec-out", "screencap", "-p"))
     title()
+    live()
     for name, what, first, then, need, least in (
             ("detail", "카드 상세", card, None, "지표간 비교", 500),
             ("compare", "지표간 비교", card, "지표간 비교", "지표 선택", 500),

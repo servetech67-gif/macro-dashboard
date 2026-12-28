@@ -59,7 +59,7 @@ wait_for "화면 사본 저장" 30 adb shell test -s /data/data/$PKG/files/last.
 if adb shell grep -q sections /data/data/$PKG/files/last.html; then echo "실패: 사본이 잠겨 있지 않음"; exit 1; fi
 
 # 실제 앱에서 창을 눌러 열고 닫는다 (일반 폰, 폴드 펼친 화면)
-mkdir -p shots/ui; python3 -m pip install -q --break-system-packages pillow
+mkdir -p shots/ui; python3 -m pip install -q --break-system-packages pillow websocket-client
 UI=0; python3 android/ui_test.py shots/ui || UI=1
 tar -C shots -c ui | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -pass env:WEB_PASSWORD -out ui.enc
 [ $UI = 0 ] || { echo "실패: 창 시험"; exit 1; }
