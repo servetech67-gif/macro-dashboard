@@ -134,7 +134,7 @@ P, A, T = "pct", "abs", "step"
 
 
 # 한국은행 ECOS 시리즈: 이름 -> (통계표, 주기, 항목)
-KR = {"KOSPI": ("802Y001", "D", "0001000"), "KOSDAQ": ("802Y001", "D", "0089000"), "BOKRATE": ("722Y001", "D", "0101000"),
+KR = {"FXKRW": ("731Y001", "D", "0000001"), "KOSPI": ("802Y001", "D", "0001000"), "KOSDAQ": ("802Y001", "D", "0089000"), "BOKRATE": ("722Y001", "D", "0101000"),
       "KTB2Y": ("817Y002", "D", "010195000"), "KTB10Y": ("817Y002", "D", "010210000"), "KRCORPAA": ("817Y002", "D", "010300000"),
       "KRCORPBBB": ("817Y002", "D", "010320000"), "KRCPI": ("901Y009", "M", "0"), "KRCPICORE": ("901Y010", "M", "DB"),
       "KRPPI": ("404Y014", "M", "*AA"), "KRXPDRAM": ("402Y016", "M", "30911201AA/D"), "KRXPFLASH": ("402Y016", "M", "30911202AA/D"),
@@ -150,7 +150,9 @@ MANUAL = [("D램 DDR5 16Gb 현물", "DDR5", "$/chip", 2, 1, TRENDFORCE, "원자�
 
 
 POINTS = {"CNPMI", "CNPMINON"}  # 단위는 없지만 변화를 %가 아니라 포인트로 보는 지표
-SUB = {"70개 도시 신규 주택가격 전년비": "단순평균(자체 계산)",
+SWITCHED = {"원·달러": "2026-12-28", "엔·달러": "2026-12-28", "달러·유로": "2026-12-28"}  # 출처를 FRED(연준 H.10)에서 바꾼 날. 과거 값도 새 출처로 다시 받았다
+SUB = {"엔·달러": "계산",
+       "70개 도시 신규 주택가격 전년비": "단순평균(자체 계산)",
        "D램 수출물가지수 (달러 기준)": "2020=100", "플래시메모리 수출물가지수 (달러 기준)": "2020=100"}  # 값 아래에 적는 말
 
 
@@ -161,8 +163,8 @@ LAYOUT = [
         ("다우존스", lv("DJIA"), "", 2, P), ("닛케이 225", lv("NIKKEI225"), "", 2, P),
         ("VIX", lv("VIXCLS"), "", 2, A), ("코스피", lv("KOSPI"), "", 2, P), ("코스닥", lv("KOSDAQ"), "", 2, P)])]),
     ("환율·달러", None, [("환율·달러", [
-        ("달러지수 (광의)", lv("DTWEXBGS"), "", 2, P), ("원·달러", lv("DEXKOUS"), "원", 1, P),
-        ("엔·달러", lv("DEXJPUS"), "엔", 2, P), ("달러·유로", lv("DEXUSEU"), "달러", 4, P),
+        ("달러지수 (광의)", lv("DTWEXBGS"), "", 2, P), ("원·달러", lv("FXKRW"), "원", 1, P),
+        ("엔·달러", lv("FXJPY"), "엔", 2, P), ("달러·유로", lv("FXEUR"), "달러", 4, P),
         ("위안·달러", lv("DEXCHUS"), "위안", 4, P)])]),
     ("원자재", None, [("원자재", [
         ("금 (월평균)", lv("IMFGOLD"), "$/oz", 2, P), ("은 (월평균)", lv("IMFSILVER"), "$/oz", 2, P), ("구리 (월평균)", lv("PCOPPUSDM"), "$/t", 0, P),
@@ -283,8 +285,8 @@ LAYOUT = [
 
 NEW = set("""국채 순차입 계획|재정자금 필요액|TGA 잔고 전망|재무부 유동성 전망|재무부 TGA 잔액|국채 순발행 예정액|국채 순발행 실적
 단기국채 순발행|중장기국채 순발행""".replace("\n", "|").split("|"))  # "NEW" 꼬리표
-COUNTRY = {**dict.fromkeys("SP500 NASDAQCOM DJIA VIXCLS DTWEXBGS".split(), "US"), "NIKKEI225": "JP", "DEXJPUS": "JP",
-           "DEXKOUS": "KR", "KOSPI": "KR", "KOSDAQ": "KR", "DEXUSEU": "EU", "DEXCHUS": "CN"}  # 나라별 구역 밖의 지표
+COUNTRY = {**dict.fromkeys("SP500 NASDAQCOM DJIA VIXCLS DTWEXBGS".split(), "US"), "NIKKEI225": "JP", "FXJPY": "JP",
+           "FXKRW": "KR", "KOSPI": "KR", "KOSDAQ": "KR", "FXEUR": "EU", "DEXCHUS": "CN"}  # 나라별 구역 밖의 지표
 SOURCE = [(re.compile(p), n) for p, n in [
     (r"SP500|DJIA", "S&P DJI"), (r"NASDAQCOM", "Nasdaq"), (r"NIKKEI", "Nikkei"), (r"VIXCLS", "Cboe"), (r"DCOIL|DHHNGSP", "EIA"),
     (r"PCOPP|NGDPRSAXDCKRQ", "IMF"), (r"EXPINF", "Cleveland Fed"), (r"SOFR|RRPONTSYD", "NY Fed"), (r"BAML", "ICE BofA"),
@@ -423,6 +425,15 @@ def tec(start, n=2):
     return sorted((date.fromisoformat(o["time_period_end"][:10]), float(o["obs_value"])) for o in raw if o["obs_value"] is not None)
 
 
+def ecb(start, code):
+    """유럽중앙은행 일별 기준환율. JPY는 같은 날의 엔/유로 ÷ 달러/유로로 계산한 엔/달러."""
+    def one(cur):
+        rows = csv.DictReader(get(f"https://data-api.ecb.europa.eu/service/data/EXR/D.{cur}.EUR.SP00.A?format=csvdata&detail=dataonly" + (f"&startPeriod={start}" if start else "")).decode("utf-8-sig").splitlines())
+        return {date.fromisoformat(r["TIME_PERIOD"]): float(r["OBS_VALUE"]) for r in rows if r["OBS_VALUE"] not in ("", "NaN")}
+    usd = one("USD")
+    return sorted(usd.items()) if code == "USD" else sorted((t, round(v / usd[t], 4)) for t, v in one(code).items() if t in usd)
+
+
 def imf(start, item):
     """IMF 1차 상품 가격(PCPS): 월평균, 달러/트로이온스"""
     raw = json.loads(get(f"https://api.imf.org/external/sdmx/2.1/data/IMF.RES,PCPS/G001.{item}.USD.M" + (f"?startPeriod={start:%Y-%m}" if start else ""), Accept="application/json"))
@@ -438,6 +449,8 @@ EXT = {
     "DE2Y": ("독일 연방은행", bund, "https://www.bundesbank.de/dynamic/action/en/statistics/time-series-databases/time-series-databases/745582/745582?tsId=BBSSY.D.REN.EUR.A610.000000WT0202.A", "BBSSY.D.REN.EUR.A610.000000WT0202.A, 최근 발행 2년물 일별 수익률"),
     "DE10Y": ("독일 연방은행", lambda s: bund(s, "A630.000000WT1010"), "https://www.bundesbank.de/dynamic/action/en/statistics/time-series-databases/time-series-databases/745582/745582?tsId=BBSSY.D.REN.EUR.A630.000000WT1010.A", "BBSSY.D.REN.EUR.A630.000000WT1010.A, 최근 발행 10년물 일별 수익률"),
     "FR10Y": ("프랑스 중앙은행", lambda s: tec(s, 10), "https://webstat.banque-france.fr/en/catalog/fm/FM.D.FR.EUR.FR2.BB.FRMOYTEC10.HSTA", "FM.D.FR.EUR.FR2.BB.FRMOYTEC10.HSTA, 10년 만기 고정 금리(TEC 10)"),
+    "FXEUR": ("유럽중앙은행", lambda s: ecb(s, "USD"), "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html", "EXR.D.USD.EUR.SP00.A, 일별 기준환율(1유로당 달러)"),
+    "FXJPY": ("유럽중앙은행", lambda s: ecb(s, "JPY"), "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html", "EXR.D.JPY.EUR.SP00.A ÷ EXR.D.USD.EUR.SP00.A, 같은 날의 두 기준환율로 계산"),
     "IMFGOLD": ("IMF", lambda s: imf(s, "PGOLD"), "https://data.imf.org/en/datasets/IMF.RES:PCPS", "1차 상품 가격(PCPS) PGOLD, 월평균"),
     "IMFSILVER": ("IMF", lambda s: imf(s, "PSILVER"), "https://data.imf.org/en/datasets/IMF.RES:PCPS", "1차 상품 가격(PCPS) PSILVER, 월평균"),
     "FR2Y": ("프랑스 중앙은행", tec, "https://webstat.banque-france.fr/en/catalog/fm/FM.D.FR.EUR.FR2.BB.FRMOYTEC2.HSTA", "FM.D.FR.EUR.FR2.BB.FRMOYTEC2.HSTA, 2년 만기 고정 금리(TEC 2)"),
@@ -652,6 +665,10 @@ def build(key, now):
                         cards[-1]["new"] = True
                     if spec[0] in SUB:
                         cards[-1]["sub"] = SUB[spec[0]]
+                    if spec[0] in SWITCHED:
+                        cards[-1]["sw"] = SWITCHED[spec[0]]
+                    if spec[0] == "엔·달러":
+                        cards[-1]["how"] = "계산값: (1유로당 엔) ÷ (1유로당 달러)"
                     if legs:
                         cards[-1]["day"] = "기준일 " + cards[-1]["date"]
                     if pc_only(spec[1].ids):
@@ -687,10 +704,10 @@ def build(key, now):
             "missing": missing, "sections": sections}
 
 
-MARKET = set("""SP500 NASDAQCOM DJIA NIKKEI225 VIXCLS DTWEXBGS DEXKOUS DEXJPUS DEXUSEU DEXCHUS DCOILWTICO DCOILBRENTEU TSYTGA TSYGAP TSYSCHED
+MARKET = set("""SP500 NASDAQCOM DJIA NIKKEI225 VIXCLS DTWEXBGS FXKRW FXJPY FXEUR DEXCHUS DCOILWTICO DCOILBRENTEU TSYTGA TSYGAP TSYSCHED
 DHHNGSP DGS30 DGS10 DGS2 T10Y2Y T10Y3M T10YIE DFII10 BAMLC0A0CM BAMLC0A0CMEY BAA10Y BAMLH0A0HYM2 BAMLH0A0HYM2EY
 CBBTCUSD CBETHUSD KOSPI KOSDAQ KTB2Y KTB10Y KRCORPAA KRCORPBBB JGB2Y DE2Y FR2Y JGB10Y DE10Y FR10Y CN2Y CN10Y""".split())  # 시세형(시세일·전일 대비). 나머지는 발표형(발표일·직전 대비)
-DAILY = set("""SP500 NASDAQCOM DJIA NIKKEI225 VIXCLS DTWEXBGS DEXKOUS DEXJPUS DEXUSEU DEXCHUS DCOILWTICO DCOILBRENTEU
+DAILY = set("""SP500 NASDAQCOM DJIA NIKKEI225 VIXCLS DTWEXBGS FXKRW FXJPY FXEUR DEXCHUS DCOILWTICO DCOILBRENTEU
 DHHNGSP DFF SOFR DGS30 DGS10 DGS2 T10Y2Y T10Y3M T10YIE DFII10 THREEFYTP10 BAMLC0A0CM BAMLC0A0CMEY BAA10Y BAMLH0A0HYM2
 BAMLH0A0HYM2EY RRPONTSYD CBBTCUSD CBETHUSD KOSPI KOSDAQ BOKRATE KTB2Y KTB10Y KRCORPAA KRCORPBBB JGB2Y DE2Y FR2Y JGB10Y DE10Y FR10Y CN2Y CN10Y CNLPR1Y JPPOLICY""".split())  # 짧게 받아도 되는 일별 시리즈
 
