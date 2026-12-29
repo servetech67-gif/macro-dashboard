@@ -370,6 +370,16 @@ def last_due(scope, now):
     return t
 
 
+def due_times(now):
+    """범위별 예정 시각(밀리초): 하루 넘게 지난 마지막 예정과 그 뒤 3주. 화면이 분석이 멈췄는지 볼 때 쓴다. 휴장일은 빠져 있다."""
+    out = {}
+    for scope in SCHEDULE:
+        t = last_due(scope, now - timedelta(days=1))
+        days = (t + timedelta(days=n) for n in range((now - t).days + 22))
+        out[scope] = [int(d.timestamp() * 1000) for d in days if workday(scope, d.date())]
+    return out
+
+
 def due(results, now):
     """예정 시각 뒤에 만들지 않은 범위. 예약 실행이 늦거나 빠져도 다음 실행이 채운다. 장이 쉰 날은 건너뛴다."""
     out = []
@@ -447,6 +457,7 @@ def push_budget():
 def main(argv):
     if "--budget" in argv:
         return push_budget()
+    u.web_ai()  # PC에서 돌릴 때: 웹에서 이미 만든 것을 또 만들지 않는다
     now, results = datetime.now(u.KST), u.ai_results()
     scopes = [a.upper() for a in argv if a.upper() in SCHEDULE] or due(results, now)
     if not scopes:

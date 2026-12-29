@@ -17,7 +17,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .wrap{max-width:880px;margin:auto;padding:0 16px}[data-view=wide] .wrap{max-width:1500px}
 header{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line);padding:3px 0}
 .r1,.r2,.r3{display:flex;align-items:center;gap:6px}.r1>h1{margin-right:auto}.r2{margin-top:1px;justify-content:space-between}.r3{margin-top:3px}
-h1{font-size:calc(18px*var(--z,1));font-weight:600;margin:0;line-height:1.2;white-space:nowrap}.ver{font-size:calc(11px*var(--z,1));color:var(--sub);white-space:nowrap}.ver b{font-weight:600;color:var(--ink)}#when{margin-left:auto}#when .l{display:inline}#when .s{display:none}.az{display:flex;gap:3px;margin-left:4px}.az button{position:relative;width:26px;height:15px;border:1px solid var(--line);border-radius:5px;background:var(--card);font-size:calc(11px*var(--z,1));line-height:1;padding:0}.az button:disabled{opacity:.4}.az button::after{content:"";position:absolute;inset:-4px -1px}
+h1{font-size:calc(18px*var(--z,1));font-weight:600;margin:0;line-height:1.2;white-space:nowrap}.ver{font-size:calc(11px*var(--z,1));color:var(--sub);white-space:nowrap}.ver b{font-weight:600;color:var(--ink)}#when{margin-left:auto}#aistop{color:#ffd98a;text-align:right}#when .l{display:inline}#when .s{display:none}.az{display:flex;gap:3px;margin-left:4px}.az button{position:relative;width:26px;height:15px;border:1px solid var(--line);border-radius:5px;background:var(--card);font-size:calc(11px*var(--z,1));line-height:1;padding:0}.az button:disabled{opacity:.4}.az button::after{content:"";position:absolute;inset:-4px -1px}
 @media(max-width:560px){#when .l{display:none}#when .s{display:inline}}
 .ib{width:32px;height:24px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--card);position:relative;padding:0}.ib svg.i{width:16px;height:16px}.ib::after{content:"";position:absolute;inset:-3px -1px}
 #live{width:auto;padding:0 8px;color:inherit;text-decoration:none;white-space:nowrap;font-size:calc(12px*var(--z,1))}#live[hidden]{display:none}
@@ -89,6 +89,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--page);co
 <div class="seg" id="view" role="group" aria-label="보기 전환"></div>
 <a class="ib" id="live" href="live.html#in" title="실시간 시세 (TradingView)" hidden>실시간</a><button class="ib" id="alarm" title="알림" aria-label="알림"></button><button class="ib" id="reload" title="가장 최근 자료 다시 불러오기" aria-label="새로고침"></button></div>
 <div class="r2"><div class="ver" id="ver"></div><div class="ver" id="when" role="status"></div><div class="az" id="az" role="group" aria-label="글자 크기"></div></div>
+<div class="ver" id="aistop" role="status" hidden></div>
 <div class="r3"><div class="search"><input id="q" type="search" placeholder="지표 찾기" aria-label="지표 찾기"></div><div id="flags" style="display:flex;gap:4px" role="group" aria-label="나라 고르기"></div></div>
 </div></header>
 <main class="wrap"><div class="tick" id="tick" aria-label="최근에 값이 바뀐 지표"></div><div id="body"></div><p class="none" id="nohit" hidden>보여 줄 지표가 없습니다.</p>
@@ -143,6 +144,9 @@ if(D.failed||Date.now()-D.ts>48*36e5){$('#stale').style.display='block';$('#stal
 else if(D.missing.length){$('#stale').style.display='block';$('#stale').textContent='일부 지표 갱신 실패 ('+D.missing.length+'개): '+D.missing.slice(0,5).join(', ')+(D.missing.length>5?' 외':'')}
 $('#ver').append('by ',el('b','','강둥'),' · v'+VERSION);
 const aiLast=Object.values(D.ai||{}).filter(a=>a.headline).map(a=>a.time).sort().pop(),aiAt=aiLast?aiLast.slice(0,16).replace('T',' '):'없음',whenText=()=>$('#when').replaceChildren(el('span','l','지표 갱신 '+D.updated+' / AI분석 '+aiAt),el('span','s','지표 '+D.updated.slice(5)+' · AI '+(aiLast?aiAt.slice(5):aiAt)));whenText();
+// 예정 시각에서 하루가 지나도록 새 분석이 없으면 알린다. 주말과 휴장일은 예정(D.aiDue)에 없다
+{const late=Object.keys(D.aiDue||{}).filter(k=>{const t=D.aiDue[k].filter(x=>x<Date.now()-864e5).pop();return t&&!(Date.parse(D.ai?.[k]?.headline?D.ai[k].time:'')>=t)}),n={ALL:'종합',US:'미국',KR:'한국',JP:'일본',EU:'유럽',CN:'중국'};
+if(late.length){$('#aistop').hidden=false;$('#aistop').textContent='AI분석이 멈췄습니다'+(late.length<Object.keys(D.aiDue).length?' ('+late.map(k=>n[k]).join('·')+')':'')}}
 // 글자 크기: 80~140%. 이 기기에 기억한다
 let zs=store.get('font',100);const setZ=n=>{zs=Math.max(80,Math.min(140,n));document.documentElement.style.setProperty('--z',zs/100);store.set('font',zs);const[a,b]=$('#az').children;a.disabled=zs<=80;b.disabled=zs>=140;a.title=b.title='글자 크기 '+zs+'%'};
 $('#az').append(btn('','A−',()=>setZ(zs-10),'글자 작게'),btn('','A+',()=>setZ(zs+10),'글자 크게'));setZ(zs);

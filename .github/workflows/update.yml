@@ -34,7 +34,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40 # 한국은행이 막히면 간격을 두고 다시 받느라 10분 넘게 더 걸릴 수 있다
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -69,6 +69,7 @@ jobs:
         run: bash ci.sh close
         env:
           WEB_PASSWORD: ${{ secrets.WEB_PASSWORD }}
+          AI_COST_KEY: ${{ secrets.AI_COST_KEY }} # PC가 가져갈 AI 분석(ai.enc)을 잠근다
       - name: 활동 기록
         run: |
           git config user.name "github-actions[bot]"

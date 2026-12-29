@@ -363,14 +363,14 @@ def ecos(series, start):
     stamp = {"D": lambda d: f"{d:%Y%m%d}", "M": lambda d: f"{d:%Y%m}", "Q": lambda d: f"{d.year}Q{(d.month + 2) // 3}"}[cycle]
     url = "https://ecos.bok.or.kr/api/StatisticSearch/" + "/".join(urllib.parse.quote(x, safe="/") for x in (  # 항목이 둘이면 A/B로 적는다
         load_key("ECOS_API_KEY"), "json", "kr", "1", "100000", table, cycle, stamp(start or date(1950, 1, 1)), stamp(date(2099, 12, 31)), item))
-    for attempt in range(4):
+    for attempt in range(3):  # 여기서는 짧게만 다시 해 보고, 길게 막히면 build()가 간격을 두고 다시 받는다
         try:
-            with urllib.request.urlopen(url, timeout=60) as res:
+            with urllib.request.urlopen(url, timeout=30) as res:
                 body = json.load(res)
             break
         except (OSError, ValueError) as e:
             err = f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else type(e).__name__
-        if attempt == 3:
+        if attempt == 2:
             raise RuntimeError(f"ECOS 수신 실패 ({err})")
         time.sleep(3 * 2 ** attempt)
     if "StatisticSearch" not in body:
@@ -613,6 +613,27 @@ def pc_only(ids):
     return not PC_ONLY.isdisjoint(ids or ())
 
 
+ECOS_WAITS = (60, 120, 180)  # 한국은행이 잠깐 막혔을 때 다시 받기까지 쉬는 시간(초)
+
+
+def ecos_again(errors, one):
+    """한국은행 수신 실패를 간격을 두고 다시 받는다. 하나를 먼저 받아 보고, 풀렸을 때만 나머지를 받는다."""
+    for wait in ECOS_WAITS:
+        left = sorted(s for s in errors if s in KR and "수신 실패" in errors[s])
+        if not left:
+            return
+        log(f"한국은행 {len(left)}개 수신 실패, {wait}초 뒤 다시 받습니다")
+        time.sleep(wait)
+        errors.pop(left[0])
+        one(left[0])
+        if left[0] in errors:
+            continue
+        for s in left[1:]:
+            errors.pop(s)
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(one, left[1:]))
+
+
 def build(key, now):
     layout = [(t, code, [(g, [c for c in cs if not (on_actions() and c[1] and pc_only(c[1].ids))]) for g, cs in gs]) for t, code, gs in LAYOUT]
     ids = sorted({s for _, _, gs in layout for _, cs in gs for c in cs if c[1] for s in c[1].ids if not s.startswith("TSY")} | set(signals.EXTRA))
@@ -639,6 +660,7 @@ def build(key, now):
         issuance = pool.submit(treasury.collect, sys.modules[__name__])
         list(pool.map(one, [s for s in ids if s not in china.SERIES]))
         [f.result() for f in slow]
+    ecos_again(errors, one)
     tdata, tupdated, terrors, extra, panel = issuance.result()
     data.update(tdata)
     updated.update(tupdated)
@@ -755,6 +777,26 @@ USAGE = "time,scope,model,input,output,usd"
 WEB_USAGE = "https://raw.githubusercontent.com/servetech67-gif/macro-dashboard/state/ai_usage.enc"
 
 
+WEB_AI = WEB_USAGE.replace("ai_usage.enc", "ai.enc")
+
+
+def web_ai():
+    """웹(Actions)이 만든 AI 분석을 이 PC로 가져온다. PC는 분석을 만들지 않는다. 범위마다 나중에 만든 것을 쓴다. 바뀌었으면 True"""
+    if on_actions():
+        return False
+    try:
+        web, here = json.loads(unseal(get(WEB_AI).decode("ascii"), load_key("AI_COST_KEY"))), ai_results()
+    except Exception as e:
+        log(f"웹의 AI 분석을 받지 못함: {e if isinstance(e, RuntimeError) else type(e).__name__}")
+        return False
+    new = here | {k: a for k, a in web.items() if a.get("time", "") >= here.get(k, {}).get("time", "")}
+    if new == here:
+        return False
+    write("data/ai.json", json.dumps(new, ensure_ascii=False, indent=0) + "\n")
+    log("웹의 AI 분석 반영")
+    return True
+
+
 def ai_usage():
     """요금 기록의 줄 목록. 웹에서는 암호화한 파일을, PC에서는 PC 기록과 받아 둔 웹 기록을 합쳐 읽는다."""
     if on_actions():  # 기록이 없거나 못 읽으면 잔액과 하루 한도를 지킬 수 없으므로 멈춘다
@@ -808,7 +850,8 @@ def local_cost(refresh=False):
 
 
 def render(payload):
-    payload = {k: v for k, v in payload.items() if k != "aiCost"} | {"ai": ai_results()}
+    import ai  # 예정 시각표. ai.py가 이 파일을 쓰므로 여기서 불러온다
+    payload = {k: v for k, v in payload.items() if k != "aiCost"} | {"ai": ai_results(), "aiDue": ai.due_times(datetime.now(KST))}
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     # 국기는 flags/*.svg를 문서 안에 넣는다. 앱이 저장해 둔 HTML 사본만으로도 보인다.
     flags = {k: "data:image/svg+xml," + urllib.parse.quote((ROOT / "flags" / f"{k.lower()}.svg").read_text(encoding="utf-8"))
@@ -841,8 +884,16 @@ def log(msg):
 
 
 def main():
+    if "--ai" in sys.argv:  # 지표는 받지 않고 웹의 AI 분석과 요금만 가져온다
+        new = web_ai()
+        local_cost(refresh=True)
+        if new and (old := previous()) and "sections" in old:
+            write("index.html", render(old))
+        return 0
     now, old = datetime.now(KST), previous()
     local_cost(refresh="--manual" not in sys.argv)
+    if "--manual" not in sys.argv:
+        web_ai()
     local_manual()
     if "--manual" in sys.argv:  # FRED는 받지 않고 직접 입력한 값만 다시 넣는다
         if not old or "sections" not in old:

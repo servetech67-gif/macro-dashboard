@@ -127,12 +127,14 @@ def close():
     (STATE / "state.bin").write_bytes(MAGIC + salt + box(key, buf.getvalue(), "state"))
     if (u.DATA / "ai_usage.enc").exists():
         shutil.copy(u.DATA / "ai_usage.enc", STATE / "ai_usage.enc")
+    # PC가 가져갈 AI 분석. PC에는 cryptography가 없어 요금 기록과 같은 방식으로 잠근다
+    (STATE / "ai.enc").write_text(u.seal(json.dumps(u.ai_results(), ensure_ascii=False), u.load_key("AI_COST_KEY")), encoding="ascii")
     check(key, page)
 
 
 def check(key, page):
     """올리기 직전 확인: 정해진 파일만 있고, 잠금 화면이 다시 열리며, 원본이 남아 있지 않다."""
-    extra = [p for d in (SITE, STATE) for p in d.rglob("*") if p.is_file() and not re.fullmatch(r"site/(index\.html|live\.html|status\.json|v/[0-9a-f]{24}\.bin)|state/(state\.bin|ai_usage\.enc)", p.relative_to(u.ROOT).as_posix())]
+    extra = [p for d in (SITE, STATE) for p in d.rglob("*") if p.is_file() and not re.fullmatch(r"site/(index\.html|live\.html|status\.json|v/[0-9a-f]{24}\.bin)|state/(state\.bin|ai_usage\.enc|ai\.enc)", p.relative_to(u.ROOT).as_posix())]
     shell = (SITE / "index.html").read_text(encoding="utf-8")
     blob = re.search(r'<script id="blob" type="text/plain">([^<]+)</script>', shell)
     if extra or not blob or unbox(key, base64.b64decode(blob[1]), "page") != page.encode() or '"sections"' in shell:
